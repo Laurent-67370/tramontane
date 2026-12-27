@@ -23,8 +23,8 @@ function grid(o) { race = new Race(T, o); view.setCrafts(race, o.ghost); return 
 async function menu(first) {
   mode = 'menu'; paused = false; cup = null; hudEl.hidden = padEl.hidden = true; input.playing = false; audio.play('title');
   if (first || loaded !== 0 + O.quality) await loadTrack(0); demo();
-  screen(`<header><h1>Tramontane</h1><p>${t('tag')}</p></header><nav>${[['cup', 'cupD'], ['free', 'freeD'], ['trial', 'trialD']].map(([k, d], i) => `<button class="big" data-k="${k}" ${i ? '' : 'data-first'}><b>${t(k)}</b><span>${t(d)}</span></button>`).join('')}<div class="row"><button data-k="how">${t('how')}</button><button data-k="options">${t('options')}</button></div></nav>`, 'home');
-  on('[data-k]', (b) => { const k = b.dataset.k; if (k === 'options') options(menu); else if (k === 'how') how(); else { sel.kind = k; k === 'cup' ? cups() : tracks(); } });
+  screen(`<header><h1>Tramontane</h1><p>${t('tag')}</p></header><nav>${[['cup', 'cupD'], ['free', 'freeD'], ['trial', 'trialD']].map(([k, d], i) => `<button class="big" data-k="${k}" ${i ? '' : 'data-first'}><b>${t(k)}</b><span>${t(d)}</span></button>`).join('')}<div class="row"><button data-k="how">${t('how')}</button><button data-k="options">${t('options')}</button>${canFull() ? `<button data-k="full">${t('full')}</button>` : ''}</div></nav>`, 'home');
+  on('[data-k]', (b) => { const k = b.dataset.k; if (k === 'full') { document.fullscreenElement ? document.exitFullscreen() : goFull(); } else if (k === 'options') options(menu); else if (k === 'how') how(); else { sel.kind = k; k === 'cup' ? cups() : tracks(); } });
 }
 function demo() { orbit = null; grid({ mode: 'demo', level: 1, craft: Math.random() * 4 | 0, laps: 99, seed: Date.now() % 9999 }); race.t = -0.01; for (let i = 0; i < 900; i++) race.tick(1 / 120); demoCam = 0; }
 const levels = () => `<div class="seg" role="group" aria-label="${t('level')}">${[0, 1, 2].map((l) => `<button data-l="${l}" aria-pressed="${save.level === l}">${t('l' + l)}</button>`).join('')}</div>`;
@@ -45,8 +45,14 @@ function crafts(from) {
   screen(`<div class="top">${backBtn()}<h2>${t('pickCraft')}</h2></div><aside><div class="info"></div><button class="cta" data-go data-first>${t('race')}</button></aside><div class="hangar">${CRAFTS.map((c, i) => `<button data-m="${i}">${CRAFT_TEXT[c.id][0]}</button>`).join('')}</div>`, 'pick', leave); draw();
   on('[data-back]', leave); on('[data-m]', (b) => { save.craft = +b.dataset.m; store(); show(); draw(); }); on('[data-go]', () => { if (sel.kind === 'cup') { cup = { i: sel.cup, round: 0, pts: Array(FIELD).fill(0), tries: 3 }; go(CUPS[cup.i].tracks[0]); } else { cup = null; go(sel.track); } });
 }
+// Browser only: phones get a full screen, landscape race; iPhones must grant tilt.
+const WEB = !window.TramontaneNative, touch = navigator.maxTouchPoints > 0;
+const canFull = () => WEB && document.documentElement.requestFullscreen && !matchMedia('(display-mode:fullscreen)').matches;
+async function goFull() { try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen_lock(); } catch { /* refused: play windowed */ } }
+const screen_lock = () => window.screen.orientation?.lock?.('landscape');
+const askTilt = () => { if (O.steer === 'tilt') window.DeviceMotionEvent?.requestPermission?.().catch(() => {}); };
 async function go(i) {
-  if (busy) return; mode = 'load'; ui.hidden = true; sel.track = i; await loadTrack(i); const id = TRACKS[i].id, trial = sel.kind === 'trial'; ghostRec = []; ghostPlay = trial ? save.ghost[id] || null : null;
+  if (busy) return; askTilt(); if (touch && canFull() && !document.fullscreenElement) goFull(); mode = 'load'; ui.hidden = true; sel.track = i; await loadTrack(i); const id = TRACKS[i].id, trial = sel.kind === 'trial'; ghostRec = []; ghostPlay = trial ? save.ghost[id] || null : null;
   const slot = cup && cup.round ? [...cup.pts.keys()].sort((a, b) => cup.pts[b] - cup.pts[a]).indexOf(0) : FIELD - 1;
   grid({ mode: trial ? 'trial' : 'race', level: save.level, craft: save.craft, assist: ASSIST[O.assist], grid: slot, seed: (Math.random() * 1e6) | 0, ghost: ghostPlay }); orbit = null; view.camMode = O.camera; view.shake = 0;
   hud.init(race, T); hudEl.hidden = false; labels(); padEl.hidden = !(navigator.maxTouchPoints > 0); input.reset(); input.playing = true; mode = 'race'; paused = false; audio.play(T.def.biome); hud.msg(pick(TRACK_NAMES[id]), 'name', 1.4);
@@ -63,10 +69,10 @@ function options(from) {
   const q0 = O.quality, bool = [[true, 'on'], [false, 'off']], R = [['lang', [['fr', 'Français'], ['en', 'English'], ['ja', '日本語']]], ['steer', [['slide', 'slide'], ['tilt', 'tilt'], ['btn', 'btn']]], ['sens', 0.6, 1.6], ['assist', [[0, 'a0'], [1, 'a1'], [2, 'a2']]], ['camera', [[0, 'c0'], [1, 'c1'], [2, 'c2']]], ['quality', [['low', 'qlow'], ['mid', 'qmid'], ['high', 'qhigh']]], ['crt', bool], ['blur', bool], ['music', 0, 1], ['sfx', 0, 1], ['vib', bool], ['fps', bool]];
   const leave = () => { store(); if (q0 !== O.quality) { view.setQuality(O.quality); if (mode === 'menu') { loaded = null; menu(); return; } } from(); };
   const draw = (f) => { const y = ui.querySelector('.opts')?.scrollTop || 0; screen(`<div class="top">${backBtn()}<h2>${t('options')}</h2></div><div class="opts">${R.map(([k, a, b]) => `<div><span id="o-${k}">${t(k)}</span>${Array.isArray(a) ? `<div class="seg" role="group" aria-labelledby="o-${k}">${a.map(([v, l], i) => `<button data-o="${k}" data-i="${i}" aria-pressed="${O[k] === v}">${k === 'lang' ? l : t(l)}</button>`).join('')}</div>` : `<input type="range" data-r="${k}" min="${a}" max="${b}" step="0.05" value="${O[k]}" aria-labelledby="o-${k}">`}</div>`).join('')}</div>`, 'sheet', leave); ui.querySelector('.opts').scrollTop = y;
-    on('[data-back]', leave); on('[data-o]', (e) => { O[e.dataset.o] = R.find((r) => r[0] === e.dataset.o)[1][+e.dataset.i][0]; apply(); draw(`[data-o="${e.dataset.o}"][data-i="${e.dataset.i}"]`); }); ui.querySelectorAll('[data-r]').forEach((e) => e.addEventListener('input', () => { O[e.dataset.r] = +e.value; apply(); })); if (f) ui.querySelector(f)?.focus({ preventScroll: true }); };
+    on('[data-back]', leave); on('[data-o]', (e) => { O[e.dataset.o] = R.find((r) => r[0] === e.dataset.o)[1][+e.dataset.i][0]; if (e.dataset.o === 'steer') askTilt(); apply(); draw(`[data-o="${e.dataset.o}"][data-i="${e.dataset.i}"]`); }); ui.querySelectorAll('[data-r]').forEach((e) => e.addEventListener('input', () => { O[e.dataset.r] = +e.value; apply(); })); if (f) ui.querySelector(f)?.focus({ preventScroll: true }); };
   draw();
 }
-function apply() { setLang(O.lang); audio.volumes(); view.crt = O.crt ? 1 : 0; view.blurAmt = O.blur ? 1 : 0; view.camMode = O.camera; if (race && mode === 'race') race.player.assist = ASSIST[O.assist]; store(); }
+function apply() { setLang(O.lang); $('#turn p').textContent = t('turn'); audio.volumes(); view.crt = O.crt ? 1 : 0; view.blurAmt = O.blur ? 1 : 0; view.camMode = O.camera; if (race && mode === 'race') race.player.assist = ASSIST[O.assist]; store(); }
 
 function finish() {
   mode = 'result'; input.playing = false; padEl.hidden = true; hudEl.hidden = true; const P = race.player, id = T.def.id, lap = Math.min(...P.laps), rec = save.rec[id] || {}, isRec = P.done && (!rec.total || P.total < rec.total);

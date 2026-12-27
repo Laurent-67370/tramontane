@@ -11,7 +11,10 @@ Jeu de course antigravité en 3D pour Android, original de bout en bout : machin
 - Écran tactile, inclinaison, manette ou clavier ; français, anglais, japonais ; filtre cathodique
 - Hors ligne, sans publicité ni collecte de données
 
-## Installer
+## Jouer dans le navigateur
+**https://laurent-67370.github.io/tramontane/** (ordinateur ou téléphone, sans installation)
+
+## Installer sur Android
 Onglet **Releases** : ouvrez `tramontane.apk` sur le téléphone (Android 8 ou plus récent) et autorisez l'installation.
 
 ## Développer
