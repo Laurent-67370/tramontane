@@ -1,0 +1,19 @@
+{
+  "type": "module",
+  "name": "tramontane",
+  "version": "1.0.0",
+  "description": "Course antigravité en 3D pour Android",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node tools/sim.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@fontsource/saira-condensed": "6.0.1",
+    "esbuild": "0.28.2",
+    "three": "0.188.0"
+  },
+  "private": true
+}

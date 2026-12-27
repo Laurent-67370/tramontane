@@ -1,0 +1,123 @@
+import { Track } from './sim/track.js'; import { TRACKS, CUPS } from './sim/tracks.js'; import { Race, POINTS, FIELD } from './sim/race.js'; import { CRAFTS } from './sim/craft.js';
+import { View } from './view/view.js'; import { Audio } from './audio/audio.js'; import { Input } from './ui/input.js'; import { Hud } from './ui/hud.js'; import { save, store, time } from './ui/save.js'; import { t, pick, setLang, craftDesc, ord, LANGS, TRACK_NAMES, CUP_NAMES, CRAFT_TEXT } from './ui/i18n.js';
+
+const $ = (s) => document.querySelector(s), O = save.opt, ui = $('#ui'), hudEl = $('#hud'), padEl = $('#pad'), ASSIST = [0.12, 0.55, 0.85];
+const PILOTS = ['', 'Yann Kerbrat', 'Inès Falaise', 'Otto Brandt', 'Mei Sakura', 'Tomas Reyes', 'Awa Diallo', 'Lars Holm', 'Nadia Sorel', 'Bruno Costa', 'Zoé Marchal', 'Ivan Petrov', 'Kofi Mensah', 'Elsa Lindqvist', 'Hugo Vidal', 'Priya Nair', 'Marco Bellini', 'Salma Haddad', 'Finn O’Dea', 'Clara Weiss'];
+let view, audio, input, hud, T, race, mode = 'menu', loaded = null, cup = null, sel = { kind: 'free', track: 0, cup: 0 }, orbit = null, ghostRec = [], ghostPlay = null, paused = false, busy = false, backFn = null, demoCam = 0;
+const lens = TRACKS.map(() => 0);
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const paths = {}; function mapPath(i) { if (paths[i]) return paths[i]; const k = new Track(TRACKS[i]); lens[i] = k.length; let d = '', a = 1e9, b = -1e9, c = 1e9, e = -1e9; for (let j = 0; j < k.n; j += 4) { const x = k.p[j * 3] | 0, z = k.p[j * 3 + 2] | 0; a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, z); e = Math.max(e, z); d += (j ? 'L' : 'M') + x + ' ' + z; } return (paths[i] = `<svg viewBox="${a - 120} ${c - 120} ${b - a + 240} ${e - c + 240}"><path d="${d}Z"/><circle cx="${k.p[0] | 0}" cy="${k.p[2] | 0}" r="70"/></svg>`); }
+
+function screen(html, cls = '', back = null) { ui.className = cls; ui.innerHTML = html; backFn = back; ui.hidden = false; const f = ui.querySelector('[data-first]') || ui.querySelector('button'); if (f && !matchMedia('(pointer:coarse)').matches) f.focus({ preventScroll: true }); ui.scrollTop = 0; }
+const on = (sel, fn) => ui.querySelectorAll(sel).forEach((b) => b.addEventListener('click', () => { audio.start(); audio.sfx(b.dataset.back != null ? 'back' : 'ok'); fn(b); }));
+const backBtn = () => `<button class="back" data-back>${t('back')}</button>`;
+
+async function loadTrack(i) {
+  if (loaded === i + O.quality) return; const L = $('#load'); L.hidden = false; L.innerHTML = `<p>${t('loading')}</p><h2>${esc(pick(TRACK_NAMES[TRACKS[i].id]))}</h2>${mapPath(i)}<div><i></i></div>`; busy = true; const bar = L.querySelector('i');
+  const tick = async (k) => { bar.style.transform = `scaleX(${k})`; await new Promise((r) => { requestAnimationFrame(() => setTimeout(r, 0)); }); };
+  await tick(0.04); T = new Track(TRACKS[i]); await view.load(T, tick); loaded = i + O.quality; L.hidden = true; busy = false;
+}
+function grid(o) { race = new Race(T, o); view.setCrafts(race, o.ghost); return race; }
+
+async function menu(first) {
+  mode = 'menu'; paused = false; cup = null; hudEl.hidden = padEl.hidden = true; input.playing = false; audio.play('title');
+  if (first || loaded !== 0 + O.quality) await loadTrack(0); demo();
+  screen(`<header><h1>Tramontane</h1><p>${t('tag')}</p></header><nav>${[['cup', 'cupD'], ['free', 'freeD'], ['trial', 'trialD']].map(([k, d], i) => `<button class="big" data-k="${k}" ${i ? '' : 'data-first'}><b>${t(k)}</b><span>${t(d)}</span></button>`).join('')}<div class="row"><button data-k="how">${t('how')}</button><button data-k="options">${t('options')}</button></div></nav>`, 'home');
+  on('[data-k]', (b) => { const k = b.dataset.k; if (k === 'options') options(menu); else if (k === 'how') how(); else { sel.kind = k; k === 'cup' ? cups() : tracks(); } });
+}
+function demo() { orbit = null; grid({ mode: 'demo', level: 1, craft: Math.random() * 4 | 0, laps: 99, seed: Date.now() % 9999 }); race.t = -0.01; for (let i = 0; i < 900; i++) race.tick(1 / 120); demoCam = 0; }
+const levels = () => `<div class="seg" role="group" aria-label="${t('level')}">${[0, 1, 2].map((l) => `<button data-l="${l}" aria-pressed="${save.level === l}">${t('l' + l)}</button>`).join('')}</div>`;
+const bindLevels = () => on('[data-l]', (b) => { save.level = +b.dataset.l; store(); ui.querySelectorAll('[data-l]').forEach((q) => q.setAttribute('aria-pressed', q === b)); });
+function cups() {
+  screen(`<div class="top">${backBtn()}<h2>${t('pickCup')}</h2>${levels()}</div><div class="cups">${CUPS.map((c, i) => `<button class="cup" data-c="${i}" ${i ? '' : 'data-first'}><b>${pick(CUP_NAMES[c.id])}</b><div>${c.tracks.map((q) => `<figure>${mapPath(q)}<figcaption>${pick(TRACK_NAMES[TRACKS[q].id])}</figcaption></figure>`).join('')}</div><span>${save.cups[c.id + save.level] ? `${t('best')} : ${ord(save.cups[c.id + save.level])}` : '&nbsp;'}</span></button>`).join('')}</div>`, 'sheet', menu);
+  on('[data-back]', () => menu()); on('[data-c]', (b) => { sel.cup = +b.dataset.c; crafts(cups); }); bindLevels();
+}
+function tracks() {
+  const trial = sel.kind === 'trial';
+  screen(`<div class="top">${backBtn()}<h2>${t('pickTrack')}</h2>${trial ? '' : levels()}</div><div class="tracks">${TRACKS.map((q, i) => { const r = save.rec[q.id]; return `<button data-t="${i}" class="tk ${q.biome} ${q.mood}" ${i ? '' : 'data-first'}>${mapPath(i)}<b>${pick(TRACK_NAMES[q.id])}</b><span>${r ? time(trial ? r.total : r.lap) : (lens[i] / 1000).toFixed(1) + ' km'}</span></button>`; }).join('')}</div>`, 'sheet', menu);
+  on('[data-back]', () => menu()); on('[data-t]', (b) => { sel.track = +b.dataset.t; crafts(tracks); }); bindLevels();
+}
+function crafts(from) {
+  mode = 'pick'; const show = () => { grid({ mode: 'trial', craft: save.craft }); race.player.s = 40; race.player.lap = 0; race.t = 0; orbit = { a: 2.5, d: 10.5, h: 2.3, shift: 1.9, fov: 40 }; }; show();
+  const draw = () => { const c = CRAFTS[save.craft]; ui.querySelector('.info').innerHTML = `<h3>${CRAFT_TEXT[c.id][0]}</h3><p>${craftDesc(c.id)}</p><dl>${c.bars.map((v, i) => `<dt>${t('b' + i)}</dt><dd>${'<i></i>'.repeat(v)}${'<u></u>'.repeat(5 - v)}</dd>`).join('')}</dl>`; ui.querySelectorAll('[data-m]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.m === save.craft)); };
+  const leave = () => { mode = 'menu'; demo(); from(); };
+  screen(`<div class="top">${backBtn()}<h2>${t('pickCraft')}</h2></div><aside><div class="info"></div><button class="cta" data-go data-first>${t('race')}</button></aside><div class="hangar">${CRAFTS.map((c, i) => `<button data-m="${i}">${CRAFT_TEXT[c.id][0]}</button>`).join('')}</div>`, 'pick', leave); draw();
+  on('[data-back]', leave); on('[data-m]', (b) => { save.craft = +b.dataset.m; store(); show(); draw(); }); on('[data-go]', () => { if (sel.kind === 'cup') { cup = { i: sel.cup, round: 0, pts: Array(FIELD).fill(0), tries: 3 }; go(CUPS[cup.i].tracks[0]); } else { cup = null; go(sel.track); } });
+}
+async function go(i) {
+  if (busy) return; mode = 'load'; ui.hidden = true; sel.track = i; await loadTrack(i); const id = TRACKS[i].id, trial = sel.kind === 'trial'; ghostRec = []; ghostPlay = trial ? save.ghost[id] || null : null;
+  const slot = cup && cup.round ? [...cup.pts.keys()].sort((a, b) => cup.pts[b] - cup.pts[a]).indexOf(0) : FIELD - 1;
+  grid({ mode: trial ? 'trial' : 'race', level: save.level, craft: save.craft, assist: ASSIST[O.assist], grid: slot, seed: (Math.random() * 1e6) | 0, ghost: ghostPlay }); orbit = null; view.camMode = O.camera; view.shake = 0;
+  hud.init(race, T); hudEl.hidden = false; labels(); padEl.hidden = !(navigator.maxTouchPoints > 0); input.reset(); input.playing = true; mode = 'race'; paused = false; audio.play(T.def.biome); hud.msg(pick(TRACK_NAMES[id]), 'name', 1.4);
+}
+const labels = () => { padEl.className = O.steer; padEl.querySelector('.tdrift').textContent = t('drift'); padEl.querySelector('.tboost').textContent = t('breath'); };
+function pause() {
+  if (mode !== 'race' || paused || busy) return; paused = true; input.playing = false; input.reset(); audio.engine(null, false); padEl.hidden = true;
+  const res = () => { paused = false; ui.hidden = true; input.playing = true; padEl.hidden = !(navigator.maxTouchPoints > 0); labels(); };
+  const show = () => { screen(`<h2>${t('pause')}</h2><nav><button data-a="r" data-first>${t('resume')}</button>${!cup || cup.tries > 0 ? `<button data-a="n">${t('retry')}${cup ? ` (${cup.tries})` : ''}</button>` : ''}<button data-a="o">${t('options')}</button><button data-a="q">${t('quit')}</button></nav>`, 'pause', res); on('[data-a]', (b) => ({ r: res, n: again, o: () => options(show), q: () => menu() }[b.dataset.a]())); }; show();
+}
+function again() { if (cup) cup.tries--; go(sel.track); }
+function how() { screen(`<div class="top">${backBtn()}<h2>${t('how')}</h2></div><ol class="how">${[1, 2, 3, 4, 5].map((i) => `<li><b>${t('h' + i)}</b><p>${t(`h${i}t`)}</p></li>`).join('')}</ol>`, 'sheet', menu); on('[data-back]', () => menu()); }
+function options(from) {
+  const q0 = O.quality, bool = [[true, 'on'], [false, 'off']], R = [['lang', [['fr', 'Français'], ['en', 'English'], ['ja', '日本語']]], ['steer', [['slide', 'slide'], ['tilt', 'tilt'], ['btn', 'btn']]], ['sens', 0.6, 1.6], ['assist', [[0, 'a0'], [1, 'a1'], [2, 'a2']]], ['camera', [[0, 'c0'], [1, 'c1'], [2, 'c2']]], ['quality', [['low', 'qlow'], ['mid', 'qmid'], ['high', 'qhigh']]], ['crt', bool], ['blur', bool], ['music', 0, 1], ['sfx', 0, 1], ['vib', bool], ['fps', bool]];
+  const leave = () => { store(); if (q0 !== O.quality) { view.setQuality(O.quality); if (mode === 'menu') { loaded = null; menu(); return; } } from(); };
+  const draw = (f) => { const y = ui.querySelector('.opts')?.scrollTop || 0; screen(`<div class="top">${backBtn()}<h2>${t('options')}</h2></div><div class="opts">${R.map(([k, a, b]) => `<div><span id="o-${k}">${t(k)}</span>${Array.isArray(a) ? `<div class="seg" role="group" aria-labelledby="o-${k}">${a.map(([v, l], i) => `<button data-o="${k}" data-i="${i}" aria-pressed="${O[k] === v}">${k === 'lang' ? l : t(l)}</button>`).join('')}</div>` : `<input type="range" data-r="${k}" min="${a}" max="${b}" step="0.05" value="${O[k]}" aria-labelledby="o-${k}">`}</div>`).join('')}</div>`, 'sheet', leave); ui.querySelector('.opts').scrollTop = y;
+    on('[data-back]', leave); on('[data-o]', (e) => { O[e.dataset.o] = R.find((r) => r[0] === e.dataset.o)[1][+e.dataset.i][0]; apply(); draw(`[data-o="${e.dataset.o}"][data-i="${e.dataset.i}"]`); }); ui.querySelectorAll('[data-r]').forEach((e) => e.addEventListener('input', () => { O[e.dataset.r] = +e.value; apply(); })); if (f) ui.querySelector(f)?.focus({ preventScroll: true }); };
+  draw();
+}
+function apply() { setLang(O.lang); audio.volumes(); view.crt = O.crt ? 1 : 0; view.blurAmt = O.blur ? 1 : 0; view.camMode = O.camera; if (race && mode === 'race') race.player.assist = ASSIST[O.assist]; store(); }
+
+function finish() {
+  mode = 'result'; input.playing = false; padEl.hidden = true; hudEl.hidden = true; const P = race.player, id = T.def.id, lap = Math.min(...P.laps), rec = save.rec[id] || {}, isRec = P.done && (!rec.total || P.total < rec.total);
+  if (P.laps.length && (!rec.lap || lap < rec.lap)) rec.lap = lap; if (isRec) rec.total = P.total; if (rec.lap) save.rec[id] = rec;
+  if (race.mode === 'trial' && P.done && (!save.ghost[id] || P.total < save.ghost[id].total)) save.ghost[id] = { total: P.total, craft: save.craft, d: ghostRec };
+  store(); const order = race.order; if (cup) order.forEach((c, i) => { if (c.state !== 'dead') cup.pts[c.id] += POINTS[i] || 0; }); if (P.done && P.place <= 3) audio.sfx('finish'); orbit = P.done ? { a: 0.6, d: 12, h: 2.6, shift: 3, fov: 44, spin: 0.25 } : null;
+  const name = (c) => (c.id ? PILOTS[c.id] : t('you')), top = order.slice(0, 8); if (!top.includes(P)) top[7] = P;
+  const table = race.mode === 'trial' ? `<ul class="laps">${P.laps.map((l, i) => `<li><span>${t('lap')} ${i + 1}</span><b class="${l === lap ? 'good' : ''}">${time(l)}</b></li>`).join('')}</ul>` : `<table>${top.map((c) => `<tr class="${c === P ? 'me' : ''}"><td>${c.rank}</td><td>${esc(name(c))}</td><td>${CRAFT_TEXT[c.spec.id][0]}</td><td>${c.state === 'dead' ? '–' : cup ? '+' + (POINTS[c.rank - 1] || 0) : c.done ? time(c.total) : ''}</td></tr>`).join('')}</table>`;
+  const failed = !P.done;
+  screen(`<h2>${failed ? t('lost') : race.mode === 'trial' ? time(P.total) : `${ord(P.rank)}`}</h2><p class="sub">${isRec ? `<mark>${t('newrec')}</mark>` : rec.total ? `${t('best')} ${time(rec.total)}` : ''}</p>${table}<nav class="row">${cup ? `${failed && cup.tries > 0 ? `<button data-a="n">${t('retry')} (${cup.tries})</button>` : ''}<button class="cta" data-a="s" data-first>${t('cont')}</button>` : `<button class="cta" data-a="n" data-first>${t('retry')}</button><button data-a="t">${t('pickTrack').replace(/ ?[?？]/, '')}</button>`}<button data-a="q">${t('quit')}</button></nav>`, 'result', () => menu());
+  const undo = () => { if (cup) order.forEach((c, i) => { if (c.state !== 'dead') cup.pts[c.id] -= POINTS[i] || 0; }); again(); };
+  on('[data-a]', (b) => ({ n: undo, s: standings, q: () => menu(), t: async () => { await menu(); tracks(); } }[b.dataset.a]()));
+}
+function standings() {
+  const o = [...cup.pts.keys()].sort((a, b) => cup.pts[b] - cup.pts[a] || a - b), me = o.indexOf(0) + 1, last = cup.round === 3, k = CUPS[cup.i].id; if (last) { const q = k + save.level; if (!save.cups[q] || me < save.cups[q]) save.cups[q] = me; store(); if (me <= 3) audio.sfx('finish'); } const top = o.slice(0, 8); if (!top.includes(0)) top[7] = 0;
+  screen(`<h2>${last ? (me === 1 ? t('champion') : me <= 3 ? t('podium') : t('done')) : t('standings')}</h2><p class="sub">${pick(CUP_NAMES[k])}, ${cup.round + 1}/4</p><table>${top.map((i) => `<tr class="${i ? '' : 'me'}"><td>${o.indexOf(i) + 1}</td><td>${esc(i ? PILOTS[i] : t('you'))}</td><td></td><td>${cup.pts[i]} ${t('pts')}</td></tr>`).join('')}</table><nav class="row">${last ? '' : `<button class="cta" data-a="g" data-first>${t('next')}</button>`}<button data-a="q">${t('quit')}</button></nav>`, 'result', () => menu()); on('[data-a]', (b) => { if (b.dataset.a === 'g') { cup.round++; go(CUPS[cup.i].tracks[cup.round]); } else menu(); });
+}
+const buzz = (ms) => { if (!O.vib) return; if (window.TramontaneNative) TramontaneNative.vibrate(ms); else navigator.vibrate?.(ms); };
+function events() {
+  for (const c of race.crafts) {
+    if (!c.events.length) continue; const me = c === race.player && mode === 'race';
+    for (const e of c.events) { if (e.type === 'explode') { view.boom(c); if (me || Math.abs(race.delta(race.player, c)) < 120) audio.sfx('explode'); if (me) { buzz(400); hud.msg(t('lost'), 'warn', 3); } } if (!me) continue;
+      if (e.type !== 'explode') audio.sfx(e.type, e.v); switch (e.type) { case 'count': hud.msg(e.v, 'num', 0.9); buzz(20); break; case 'go': hud.msg(t('go'), 'num go', 1); buzz(60); break; case 'wall': view.shake = Math.min(1.3, 0.4 + e.v / 60); buzz(70); break; case 'bump': view.shake = Math.max(view.shake, 0.5); buzz(35); break; case 'land': view.shake = Math.max(view.shake, 0.6); buzz(40); break; case 'boost': buzz(45); view.shake = Math.max(view.shake, 0.45); break; case 'pad': buzz(20); break; case 'charge': hud.msg(t('charge'), 'small', 0.9); break; case 'lap': if (c.lap < race.laps) { hud.msg(c.lap === race.laps - 1 ? t('last') : time(e.v), '', 1.6); } break; case 'finish': hud.msg(race.mode === 'trial' ? time(c.total) : ord(e.v), 'num go', 3); break; } }
+    c.events.length = 0;
+  }
+}
+let lastT = 0, fpsA = 60, slow = 0, fast = 0, over = 0;
+function frame(now) {
+  requestAnimationFrame(frame); const raw = Math.min(0.25, (now - lastT) / 1000 || 0.016); lastT = now; if (busy || !race || document.hidden) return; const dt = Math.min(0.05, raw); input.poll(); fpsA += (1 / raw - fpsA) * 0.05;
+  if (paused) return;
+  if (mode === 'race') { race.update(dt, input.read()); const P = race.player; if (race.mode === 'trial' && !P.done && race.t > 0 && ghostRec.length < 4000) { const k = Math.floor(race.t * 10); if (k >= ghostRec.length / 4) ghostRec.push(+(P.progress).toFixed(1), +P.x.toFixed(2), +P.h.toFixed(1), +P.psi.toFixed(2)); } events(); audio.engine(P, P.state !== 'dead'); if (race.over) { over += dt; if (over > (P.done ? 2.6 : 1.4)) { over = 0; finish(); } } else over = 0; }
+  else if (mode === 'result') { race.update(dt, { steer: 0, gas: 1 }); race.crafts.forEach((c) => { c.events.length = 0; }); audio.engine(null, false); if (orbit?.spin) orbit.a += orbit.spin * dt; }
+  else if (mode === 'pick') { orbit.a += dt * 0.35; }
+  else { race.update(dt); events(); audio.engine(null, false); demoCam += dt; const s = Math.floor(demoCam / 9) % 3; orbit = s === 0 ? null : s === 1 ? { a: 2.4 + demoCam * 0.07, d: 13, h: 3.4, fov: 52, shift: -3 } : { a: 0.5 - demoCam * 0.05, d: 15, h: 2, fov: 48, shift: -3 }; view.camMode = 1; if (race.player.state === 'dead') demo(); }
+  // resolution follows what the phone can sustain
+  if (mode === 'race' && race.t > 1) { if (raw > 0.0205) { slow += raw; fast = 0; } else { fast += raw; slow = Math.max(0, slow - raw); } if (slow > 1.2 && view.dyn > 0.5) { view.dyn *= 0.88; view.resize(); slow = fast = 0; } else if (fast > 14 && view.dyn < 1) { view.dyn = Math.min(1, view.dyn * 1.08); view.resize(); fast = 0; } }
+  let g = null, delta = null; if (ghostPlay && mode === 'race' && race.t > 0) { const d = ghostPlay.d, q = race.t * 10, i = Math.floor(q), f = q - i; if ((i + 1) * 4 + 3 < d.length) { const m = (k) => d[i * 4 + k] * (1 - f) + d[i * 4 + 4 + k] * f; g = [m(0), m(1), m(2), m(3), 0, 0]; const pr = race.player.progress; let a = 0, b = d.length / 4 - 1; while (a < b) { const c = (a + b) >> 1; d[c * 4] < pr ? (a = c + 1) : (b = c); } delta = race.t - a / 10; } }
+  view.render(dt, { orbit, ghost: g }); if (mode === 'race') { hud.update(dt, delta); hud.set('hf', O.fps ? Math.round(fpsA) + ' fps' : ''); }
+}
+function navigate(d) {
+  if (ui.hidden) return false; if (d === 'back') { audio.sfx('back'); backFn?.(); return true; } const a = document.activeElement; if (d === 'ok') { if (a && ui.contains(a)) a.click(); return true; }
+  if (a?.type === 'range' && (d === 'left' || d === 'right')) { a.value = +a.value + (d === 'left' ? -0.1 : 0.1); a.dispatchEvent(new Event('input')); return true; }
+  const all = [...ui.querySelectorAll('button,input')]; if (!a || !ui.contains(a)) { (ui.querySelector('[data-first]') || all[0])?.focus(); return true; } const r = a.getBoundingClientRect(), cx = r.x + r.width / 2, cy = r.y + r.height / 2; let best = null, bs = 1e9; for (const e of all) { if (e === a) continue; const q = e.getBoundingClientRect(), dx = q.x + q.width / 2 - cx, dy = q.y + q.height / 2 - cy, m = d === 'left' ? -dx : d === 'right' ? dx : d === 'up' ? -dy : dy, o = Math.abs(d === 'left' || d === 'right' ? dy : dx); if (m < 6) continue; const s = m + o * 2.2; if (s < bs) { bs = s; best = e; } } if (best) { best.focus(); best.scrollIntoView({ block: 'nearest' }); audio.sfx('move'); } return true;
+}
+async function boot() {
+  setLang(O.lang); audio = new Audio(O); view = new View($('#gl')); view.setQuality(O.quality); input = new Input(O, padEl); hud = new Hud(hudEl); apply(); view.onThunder = () => audio.sfx('thunder');
+  input.onNav = navigate; input.onBoost = () => { if (mode === 'race' && !paused && race.t > 0) race.player.tryBoost(); }; input.onPause = () => { if (mode === 'race' && !paused) pause(); else backFn?.(); }; input.onCam = () => { if (mode === 'race') { view.camMode = O.camera = (O.camera + 1) % 3; store(); } };
+  $('#pz').addEventListener('click', pause); addEventListener('resize', () => view.resize()); const wake = () => audio.start(); addEventListener('pointerdown', wake); addEventListener('keydown', wake); addEventListener('contextmenu', (e) => e.preventDefault());
+  const away = () => { pause(); audio.hold(true); }; document.addEventListener('visibilitychange', () => (document.hidden ? away() : audio.hold(false))); window.__pause = away; window.__resume = () => audio.hold(false); window.__back = () => { if (mode === 'race' && !paused) { pause(); return true; } if (backFn) { audio.sfx('back'); backFn(); return true; } return false; };
+  $('#gl').addEventListener('webglcontextlost', (e) => { e.preventDefault(); setTimeout(() => location.reload(), 300); });
+  if (document.fonts) await Promise.race([Promise.all([document.fonts.load('800 20px "Saira Condensed"'), document.fonts.load('600 20px "Saira Condensed"')]), new Promise((r) => setTimeout(r, 1500))]);
+  window.__game = { get race() { return race; }, get mode() { return mode; }, view, save, input }; await menu(true); requestAnimationFrame(frame);
+}
+boot();
