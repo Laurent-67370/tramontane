@@ -11,7 +11,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "1.0"
+        versionName = rootProject.file("../dist/version.txt").readText().trim() // from tools/build.mjs
     }
     // A fixed test key, so each new APK installs over the previous one.
     // Use a private key of your own before publishing on a store.

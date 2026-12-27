@@ -22,6 +22,8 @@ Les messages passent par un petit relais (dossier [`relay/`](relay/), Cloudflare
 ## Installer sur Android
 Onglet **Releases** : ouvrez `tramontane.apk` sur le téléphone (Android 8 ou plus récent) et autorisez l'installation.
 
+La version (`1.N`, affichée dans le menu) augmente automatiquement à chaque mise à jour ; elle est la même pour la page et l'APK publiés ensemble.
+
 ## Développer
 ```bash
 npm ci && npm run build        # crée dist/

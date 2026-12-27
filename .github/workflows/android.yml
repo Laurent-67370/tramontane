@@ -10,6 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 } # the version is the number of commits
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - uses: actions/setup-java@v5
@@ -24,4 +25,4 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           gh release delete apk --yes --cleanup-tag || true
-          gh release create apk tramontane.apk --target "$GITHUB_SHA" --title "Tramontane, APK Android" --notes "Ouvrez tramontane.apk sur votre téléphone et autorisez l'installation."
+          gh release create apk tramontane.apk --target "$GITHUB_SHA" --title "Tramontane $(cat dist/version.txt), APK Android" --notes "Ouvrez tramontane.apk sur votre téléphone et autorisez l'installation."
