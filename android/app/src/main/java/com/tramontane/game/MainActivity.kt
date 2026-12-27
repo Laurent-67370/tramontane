@@ -24,6 +24,8 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
+import java.net.Inet4Address
+import java.net.NetworkInterface
 
 /** Hosts the game (bundled, fully offline) and adds controllers, haptics and Back. */
 class MainActivity : Activity() {
@@ -171,6 +173,14 @@ class MainActivity : Activity() {
     }
 
     inner class Bridge {
+        // Private IPv4 addresses (Wi-Fi, hotspot), so players on one network can find each other.
+        @JavascriptInterface
+        fun lanIps(): String = try {
+            NetworkInterface.getNetworkInterfaces().asSequence().filter { it.isUp && !it.isLoopback }
+                .flatMap { it.inetAddresses.asSequence() }.filter { it is Inet4Address && it.isSiteLocalAddress }
+                .mapNotNull { it.hostAddress }.take(4).joinToString(",")
+        } catch (e: Exception) { "" }
+
         @JavascriptInterface
         fun share(text: String) {
             val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)

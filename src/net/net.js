@@ -10,7 +10,23 @@ export class Net {
   // on: { lobby(), go(cfg), start(at), states(list), end(), gone(reason), left(player) }
   constructor(me, on) { this.me = me; this.on = on; this.host = false; this.conns = new Map(); this.keys = new Map(); this.off = 0; this.rtt = 9; this.seq = 0; this.room = { players: [], track: 0, level: 0, bots: true, racing: false, pts: {} }; this.timer = setInterval(() => this.beat(), 1000); }
   clock() { return now() + this.off; }
-  peer(id) { const o = window.__peerOpts || { debug: 0 }; return id ? new Peer(id, o) : new Peer(o); }
+  peer(id) { const o = window.__peerOpts || { debug: 0 }, p = id ? new Peer(id, o) : new Peer(o); this.unmask(p); return p; }
+  // Browsers mask the local address as "xyz.local", which another phone often cannot
+  // resolve. The app knows the real one and offers it too: enough for a shared Wi-Fi,
+  // even when only one side is the app.
+  unmask(p) {
+    const send = p.socket.send.bind(p.socket); p.socket.send = (m) => {
+      send(m); const c = m?.type === 'CANDIDATE' && m.payload?.candidate, s = c?.candidate; if (!s || !/ \S+\.local /.test(s)) return; let ips = ''; try { ips = window.TramontaneNative?.lanIps?.() || ''; } catch { /* older app */ }
+      for (const ip of ips.split(',')) if (/^\d+(\.\d+){3}$/.test(ip)) send({ ...m, payload: { ...m.payload, candidate: { candidate: s.replace(/ \S+\.local /, ` ${ip} `), sdpMid: c.sdpMid, sdpMLineIndex: c.sdpMLineIndex, usernameFragment: c.usernameFragment } } });
+    };
+  }
+  // Short technical summary of a failed link, shown under the error: which kinds of
+  // addresses each side offered (never the addresses themselves).
+  async explain() {
+    const pc = this.c?.peerConnection; if (!pc) return this.p?.open ? 'S1' : 'S0'; if (!pc.remoteDescription) return 'S2'; const k = { l: new Set(), r: new Set() };
+    try { (await pc.getStats()).forEach((x) => { const w = x.type === 'local-candidate' ? 'l' : x.type === 'remote-candidate' ? 'r' : ''; if (w) k[w].add(x.candidateType + (/\.local$/.test(x.address || '') ? '*' : '')); }); } catch { /* closed */ }
+    return `S3 ${pc.iceConnectionState} ${[...k.l].join('+') || '-'} / ${[...k.r].join('+') || '-'}`;
+  }
   create() {
     this.host = true; this.id = 'h'; this.room.players = [{ id: 'h', ...this.me }]; let tries = 0;
     return new Promise((ok, ko) => { const go = () => { this.code = Array.from(crypto.getRandomValues(new Uint8Array(5)), (v) => ABC[v % ABC.length]).join(''); const p = this.p = this.peer(PREFIX + this.code), t = setTimeout(() => ko('eNet'), 15000); p.on('open', () => { clearTimeout(t); if (!this.open) { this.open = true; this.renewed = now(); ok(); } }); p.on('connection', (c) => this.accept(c)); p.on('error', (e) => { if (this.open) return; clearTimeout(t); p.destroy(); if (e.type === 'unavailable-id' && tries++ < 4) go(); else ko('eNet'); }); }; go(); });
@@ -24,7 +40,7 @@ export class Net {
   link(secs) {
     const end = now() + secs, turn = this.turn = (this.turn || 0) + 1; let why = 'eNet', next = 0, done = false; this.p?.destroy(); const p = this.p = this.peer();
     return new Promise((ok, ko) => {
-      const live = () => !done && !this.dead && this.turn === turn, stop = (r) => { if (!live()) return; done = true; clearInterval(tick); r ? ko(r) : ok(); };
+      const live = () => !done && !this.dead && this.turn === turn, stop = async (r) => { if (!live()) return; done = true; clearInterval(tick); if (r === 'eNet') this.why = await this.explain(); r ? ko(r) : ok(); };
       const dial = () => {
         const old = this.c; next = now() + 12; const c = this.c = p.connect(PREFIX + this.code, { reliable: false, serialization: 'json' }); try { old?.close(); } catch { /* already gone */ } if (!c) return;
         c.on('open', () => { this.seen = now(); c.send({ k: 'hi', key: this.key, ...this.me }); });

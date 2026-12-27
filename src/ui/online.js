@@ -4,15 +4,15 @@ const SITE = 'https://laurent-67370.github.io/tramontane/';
 export class Online {
   constructor(g) { this.g = g; this.net = null; this.r = 0; }
   get racing() { return !!this.cfg; }
-  entry(err = '', code = '') {
-    const g = this.g; g.screen(`<div class="top">${g.backBtn()}<h2>${t('net')}</h2></div>${err ? `<p class="err" role="alert">${t(err)}</p>` : ''}<div class="net"><label class="nick"><b>${t('nick')}</b><input type="text" id="nick" maxlength="14" autocomplete="off" spellcheck="false" value="${g.esc(save.name)}"></label><section><b>${t('create')}</b><p>${t('createD')}</p><button class="cta" data-n="c" data-first>${t('create')}</button></section><section><b>${t('join')}</b><p>${t('joinD')}</p><div class="in"><input type="text" id="code" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="${t('code')}" value="${g.esc(code)}"><button class="cta" data-n="j">${t('join')}</button></div></section></div>`, 'sheet', () => g.menu());
+  entry(err = '', code = '', why = '') {
+    const g = this.g; g.screen(`<div class="top">${g.backBtn()}<h2>${t('net')}</h2></div>${err ? `<p class="err" role="alert">${t(err)}${why ? ` <small>${g.esc(why)}</small>` : ''}</p>` : ''}<div class="net"><label class="nick"><b>${t('nick')}</b><input type="text" id="nick" maxlength="14" autocomplete="off" spellcheck="false" value="${g.esc(save.name)}"></label><section><b>${t('create')}</b><p>${t('createD')}</p><button class="cta" data-n="c" data-first>${t('create')}</button></section><section><b>${t('join')}</b><p>${t('joinD')}</p><div class="in"><input type="text" id="code" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="${t('code')}" value="${g.esc(code)}"><button class="cta" data-n="j">${t('join')}</button></div></section></div>`, 'sheet', () => g.menu());
     const go = (host) => { save.name = cleanName(document.querySelector('#nick').value); store(); const c = cleanCode(document.querySelector('#code').value); if (!host && c.length !== 5) return this.entry('eNone', c); this.connect(host, c); };
     g.on('[data-back]', () => g.menu()); g.on('[data-n]', (b) => go(b.dataset.n === 'c')); document.querySelector('#code').addEventListener('keydown', (e) => { if (e.key === 'Enter') go(false); });
   }
   async connect(host, code) {
     const g = this.g; this.leave(); g.screen(`<h2>${t('connecting')}…</h2><nav><button data-a>${t('back')}</button></nav>`, 'pause', () => { this.leave(); this.entry('', code); }); g.on('[data-a]', () => { this.leave(); this.entry('', code); });
     const n = this.net = new Net({ name: save.name || (host ? 'Skipper' : 'Mousse'), craft: save.craft }, { lobby: () => this.lobby(), go: (c) => this.begin(c), start: (r, at) => { if (this.cfg?.r === r) this.at = at; }, states: (r, a, from) => this.receive(r, a, from), loaded: (r, id) => this.loaded(r, id), left: (p) => this.left(p), returned: (id) => this.returned(id), gone: (e) => { this.stop(); g.leaveRace(); this.entry(e); } });
-    try { await (host ? n.create() : n.join(code)); if (this.net === n) { this.show = true; this.lobby(); } } catch (e) { if (this.net !== n) return; n.close(); this.net = null; this.entry(typeof e === 'string' ? e : 'eNet', code); }
+    try { await (host ? n.create() : n.join(code)); if (this.net === n) { this.show = true; this.lobby(); } } catch (e) { if (this.net !== n) return; n.close(); this.net = null; this.entry(typeof e === 'string' ? e : 'eNet', code, n.why); }
   }
   leave() { this.net?.close(); this.net = null; this.stop(); this.show = false; }
   stop() { this.cfg = null; this.at = null; clearTimeout(this.wait); if (this.net) this.net.lock = false; }
