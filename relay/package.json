@@ -1,0 +1,1 @@
+{"name":"tramontane-relais","private":true,"type":"module","description":"Relais du multijoueur de Tramontane (Cloudflare Workers, offre gratuite)","scripts":{"dev":"wrangler dev","deploy":"wrangler deploy"},"devDependencies":{"wrangler":"^4.177.0"}}

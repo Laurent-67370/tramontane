@@ -1,0 +1,10 @@
+{
+  "name": "tramontane-relais",
+  "main": "src/index.js",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": true,
+  // Only the game may use this relay
+  "vars": { "ORIGINS": "https://laurent-67370.github.io,https://appassets.androidplatform.net" },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }]
+}

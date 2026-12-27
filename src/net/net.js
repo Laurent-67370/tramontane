@@ -1,4 +1,4 @@
-import { Peer } from 'peerjs';
+import { Peer } from 'peerjs'; import { RelayPeer, relayUrl } from './relay.js';
 // Rooms: guests connect straight to the host (WebRTC); a public PeerJS broker
 // is only used to introduce them. The host relays states and keeps the clock.
 export const MAX = 8; const PREFIX = 'tramontane-v1-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -10,7 +10,7 @@ export class Net {
   // on: { lobby(), go(cfg), start(at), states(list), end(), gone(reason), left(player) }
   constructor(me, on) { this.me = me; this.on = on; this.host = false; this.conns = new Map(); this.keys = new Map(); this.off = 0; this.rtt = 9; this.seq = 0; this.room = { players: [], track: 0, level: 0, bots: true, racing: false, pts: {} }; this.timer = setInterval(() => this.beat(), 1000); }
   clock() { return now() + this.off; }
-  peer(id) { const o = window.__peerOpts || { debug: 0 }, p = id ? new Peer(id, o) : new Peer(o); this.unmask(p); return p; }
+  peer(id) { if (relayUrl()) return new RelayPeer(id?.slice(PREFIX.length)); const o = window.__peerOpts || { debug: 0 }, p = id ? new Peer(id, o) : new Peer(o); this.unmask(p); return p; }
   // Browsers mask the local address as "xyz.local", which another phone often cannot
   // resolve. The app knows the real one and offers it too: enough for a shared Wi-Fi,
   // even when only one side is the app.
@@ -42,7 +42,7 @@ export class Net {
     return new Promise((ok, ko) => {
       const live = () => !done && !this.dead && this.turn === turn, stop = async (r) => { if (!live()) return; done = true; clearInterval(tick); if (r === 'eNet') this.why = await this.explain(); r ? ko(r) : ok(); };
       const dial = () => {
-        const old = this.c; next = now() + 12; const c = this.c = p.connect(PREFIX + this.code, { reliable: false, serialization: 'json' }); try { old?.close(); } catch { /* already gone */ } if (!c) return;
+        const old = this.c; next = now() + 12; const c = this.c = p.connect((relayUrl() ? '' : PREFIX) + this.code, { reliable: false, serialization: 'json' }); try { old?.close(); } catch { /* already gone */ } if (!c) return;
         c.on('open', () => { this.seen = now(); c.send({ k: 'hi', key: this.key, ...this.me }); });
         c.on('data', (m) => { if (c !== this.c || !m || typeof m !== 'object') return; this.seen = now(); if (m.k === 'full') return stop('eFull'); if (m.k === 'yo') { this.id = m.id; this.rtt = 9; for (let i = 0; i < 6; i++) setTimeout(() => this.ping(), i * 150); stop(); this.seq = 0; this.lobby(m); return; } if (this.id) this.fromHost(m); });
         const bye = () => { if (c === this.c && done) this.lost(); }; c.on('close', bye); c.on('error', bye);
@@ -77,7 +77,7 @@ export class Net {
   player(id) { return this.room.players.find((p) => p.id === id); }
   drop(c) { const q = this.conns.get(c); if (!q) return; this.conns.delete(c); try { c.close(); } catch { /* already gone */ } const p = this.player(q.id); this.room.players = this.room.players.filter((x) => x !== p); this.on.left(p); this.sync(); }
   sync() { this.all({ k: 'l', n: ++this.seq, room: this.room }); this.on.lobby(); }
-  all(m) { for (const c of this.conns.keys()) if (c.open) c.send(m); }
+  all(m) { if (this.p?.broadcast) return this.p.broadcast(m); for (const c of this.conns.keys()) if (c.open) c.send(m); }
   // --- both
   setCraft(v) { this.me.craft = v; if (this.host) { this.player('h').craft = v; this.sync(); } else if (this.c?.open) this.c.send({ k: 'me', craft: v }); }
   states(r, a) { const m = { k: 's', r, a }; if (this.host) this.all(m); else if (this.c?.open) this.c.send(m); }
