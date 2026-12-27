@@ -1,7 +1,7 @@
 import { Peer } from 'peerjs'; import { RelayPeer, relayUrl } from './relay.js';
 // Rooms: guests connect straight to the host (WebRTC); a public PeerJS broker
 // is only used to introduce them. The host relays states and keeps the clock.
-export const MAX = 8; const PREFIX = 'tramontane-v1-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+export const MAX = 8, SAYS = 5; const PREFIX = 'tramontane-v1-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export const cleanName = (s) => String(s ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 14);
 export const cleanVer = (s) => (/^\d{1,3}\.\d{1,6}$/.test(s) ? s : ''); // empty: 1.10 or older, which did not say
 export const cleanCode = (s) => String(s ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
@@ -63,7 +63,7 @@ export class Net {
   fromHost(m) {
     switch (m.k) {
       case 'q': { const r = now() - m.a; if (!this.lock && (r < this.rtt || r < 0.03)) { this.rtt = r; this.off = m.h + r / 2 - now(); } break; }
-      case 'l': this.lobby(m); break; case 's': this.on.states(m.r, m.a); break; case 'go': this.on.go(m.cfg); break; case 'st': this.on.start(m.r, m.at); break; case 'x': this.lost(true); break;
+      case 'l': this.lobby(m); break; case 's': this.on.states(m.r, m.a); break; case 'go': this.on.go(m.cfg); break; case 'st': this.on.start(m.r, m.at); break; case 'e': this.on.say(m.id, m.v); break; case 'x': this.lost(true); break;
     }
   }
   // --- host side
@@ -71,7 +71,7 @@ export class Net {
     c.on('data', (m) => { if (!m || typeof m !== 'object') return; const q = this.conns.get(c); if (q) q.seen = now();
       if (m.k === 'hi' && !q) { const key = typeof m.key === 'string' ? m.key.slice(0, 48) : '', known = key && this.keys.get(key); if (known) for (const [o, w] of this.conns) if (w.id === known) { this.conns.delete(o); try { o.close(); } catch { /* already gone */ } this.room.players = this.room.players.filter((x) => x.id !== known); }
         if (this.room.players.length >= MAX) { c.send({ k: 'full' }); setTimeout(() => c.close(), 500); return; } const id = known || 'g' + (this.gid = (this.gid || 0) + 1); if (key) this.keys.set(key, id); this.conns.set(c, { id, seen: now() }); this.room.players.push({ id, name: cleanName(m.name) || '?', craft: craftOk(m.craft), v: cleanVer(m.v) }); c.send({ k: 'yo', id, n: ++this.seq, room: this.room }); if (known) this.on.returned(id); this.sync(); return; }
-      if (!q) return; if (m.k === 'p') c.send({ k: 'q', a: m.a, h: now() }); else if (m.k === 'rv') this.on.want(q.id); else if (m.k === 'me') { const p = this.player(q.id); if (p) { p.craft = craftOk(m.craft); this.sync(); } } else if (m.k === 's') this.on.states(m.r, m.a, q.id); else if (m.k === 'ok') this.on.loaded(m.r, q.id);
+      if (!q) return; if (m.k === 'p') c.send({ k: 'q', a: m.a, h: now() }); else if (m.k === 'e') { if (now() - (q.said || 0) > 1) { q.said = now(); this.tell(q.id, m.v); } } else if (m.k === 'rv') this.on.want(q.id); else if (m.k === 'me') { const p = this.player(q.id); if (p) { p.craft = craftOk(m.craft); this.sync(); } } else if (m.k === 's') this.on.states(m.r, m.a, q.id); else if (m.k === 'ok') this.on.loaded(m.r, q.id);
     });
     const bye = () => this.drop(c); c.on('close', bye); c.on('error', bye);
   }
@@ -79,7 +79,10 @@ export class Net {
   drop(c) { const q = this.conns.get(c); if (!q) return; this.conns.delete(c); try { c.close(); } catch { /* already gone */ } const p = this.player(q.id); this.room.players = this.room.players.filter((x) => x !== p); this.on.left(p); this.sync(); }
   sync() { this.all({ k: 'l', n: ++this.seq, room: this.room }); this.on.lobby(); }
   all(m) { if (this.p?.broadcast) return this.p.broadcast(m); for (const c of this.conns.keys()) if (c.open) c.send(m); }
+  tell(id, v) { if (!Number.isInteger(v) || v < 0 || v >= SAYS) return; this.all({ k: 'e', id, v }); this.on.say(id, v); }
   // --- both
+  // Quick messages: a number from a fixed list, never free text.
+  say(v) { const t = now(); if (t - (this.said || 0) < 1.2) return; this.said = t; if (this.host) this.tell('h', v); else if (this.c?.open) this.c.send({ k: 'e', v }); }
   want() { if (this.c?.open) this.c.send({ k: 'rv' }); }
   setCraft(v) { this.me.craft = v; if (this.host) { this.player('h').craft = v; this.sync(); } else if (this.c?.open) this.c.send({ k: 'me', craft: v }); }
   states(r, a) { const m = { k: 's', r, a }; if (this.host) this.all(m); else if (this.c?.open) this.c.send(m); }

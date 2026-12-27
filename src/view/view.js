@@ -50,8 +50,8 @@ export class View {
     const b = m.userData.blob; b.matrix.copy(B); b.matrix.setPosition(f.p[0] + R.x * x + U.x * 0.09, f.p[1] + R.y * x + U.y * 0.09, f.p[2] + R.z * x + U.z * 0.09); b.material.opacity = Math.max(0, 0.8 - h * 0.12) * (this.r.shadowMap.enabled ? 0.8 : 1); b.matrixWorldNeedsUpdate = true;
     ROT.makeRotationFromEuler(EU.set(pitch, 0, roll)); m.matrix.multiply(ROT); m.matrixWorldNeedsUpdate = true; m.updateMatrixWorld(true);
   }
-  render(dt, o = {}) { // o: {ghost, orbit, menu}
-    this.t += dt; const t = this.t, race = this.race, P = race.player, T = this.T; this.uTime.value = t; this.props.update(t, dt); this.plumes.begin(t);
+  render(dt, o = {}) { // o: {ghost, orbit, watch: machine to follow instead of the player's}
+    this.t += dt; const t = this.t, race = this.race, P = o.watch || race.player, T = this.T; if (this.seen !== P) { this.seen = P; this.camPos = null; } this.uTime.value = t; this.props.update(t, dt); this.plumes.begin(t);
     race.crafts.forEach((c, i) => {
       const m = this.meshes[i]; m.visible = m.userData.blob.visible = c.state !== 'dead'; if (!m.visible) return;
       c.vr = (c.vr || 0) + ((-c.steer * (c.drifting ? 0.62 : 0.4) - (c.phi - c.psi) * 0.4) - (c.vr || 0)) * Math.min(1, dt * 9); c.vp = (c.vp || 0) + (Math.max(-0.2, Math.min(0.2, c.vh * 0.012)) - (c.vp || 0)) * Math.min(1, dt * 6);
@@ -63,7 +63,7 @@ export class View {
     this.plumes.end();
     race.crafts.forEach((c, i) => { if (c === P || !this.meshes[i].visible) return; const e = this.meshes[i].matrix.elements, q = this.cam.position; if (!o.orbit && Math.hypot(e[12] - q.x, e[13] - q.y, e[14] - q.z) < 7.5) this.meshes[i].visible = false; });
     const pm = this.meshes[race.crafts.indexOf(P)], tips = pm.userData.tips, U = new THREE.Vector3(pm.matrix.elements[4], pm.matrix.elements[5], pm.matrix.elements[6]);
-    tips.forEach((p, i) => this.ribbons[i].push(new THREE.Vector3(...p).applyMatrix4(pm.matrix), U, 0.045, P.state === 'run' ? Math.max(0, P.v / 140 - 0.45) * (0.8 + (P.drifting ? 1.6 : 0) + (P.boost > 0 ? 1.5 : 0)) : 0));
+    tips.forEach((p, i) => this.ribbons[i].push(new THREE.Vector3(...p).applyMatrix4(pm.matrix), U, 0.045, P.state === 'run' && (this.camPos || o.orbit) ? Math.max(0, P.v / 140 - 0.45) * (0.8 + (P.drifting ? 1.6 : 0) + (P.boost > 0 ? 1.5 : 0)) : 0));
     this.camera(dt, P, pm, o); this.sparks.update(dt);
     const vel = V(this.f2.t).multiplyScalar(P.v * (o.orbit ? 0 : 1)); this.weather.update(dt, this.cam.position, vel);
     // shadow window follows the craft, snapped to texels to avoid crawling

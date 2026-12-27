@@ -2,8 +2,10 @@ package com.tramontane.game
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.VibrationEffect
@@ -185,6 +187,20 @@ class MainActivity : Activity() {
         fun share(text: String) {
             val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
             runOnUiThread { startActivity(Intent.createChooser(send, null)) }
+        }
+
+        // Downloads the latest APK in the browser. Not left to other apps, which may
+        // claim github.com links and only show the page.
+        @JavascriptInterface
+        fun update() {
+            val apk = Uri.parse("https://github.com/Laurent-67370/tramontane/releases/download/apk/tramontane.apk")
+            runOnUiThread {
+                try {
+                    startActivity(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_BROWSER).setData(apk).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                } catch (e: ActivityNotFoundException) {
+                    try { startActivity(Intent(Intent.ACTION_VIEW, apk)) } catch (e: ActivityNotFoundException) { /* no browser at all */ }
+                }
+            }
         }
 
         @JavascriptInterface

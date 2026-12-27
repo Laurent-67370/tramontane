@@ -13,13 +13,13 @@ Jeu de course antigravité en 3D, pour Android et navigateur, seul ou jusqu'à 8
 - **Multijoueur en ligne** : course simple ou championnat, podium et revanche
 - **Le Souffle** : l'aspiration derrière un rival recharge vos poussées
 - Français, anglais, japonais ; filtre télé cathodique
-- Sans publicité ni compte. L'APK se joue hors ligne, sauf le multijoueur
+- Sans publicité ni compte. L'APK se joue hors ligne, sauf le multijoueur ; avec Internet, le menu demande seulement à GitHub s'il existe une nouvelle version
 
 ## Installer
 
-**Android (8 ou plus récent) :** ouvrez [`tramontane.apk`](https://github.com/Laurent-67370/tramontane/releases/tag/apk) sur le téléphone et autorisez l'installation. Pour mettre à jour, installez le nouvel APK par-dessus l'ancien : les records sont conservés.
+**Android (8 ou plus récent) :** ouvrez [`tramontane.apk`](https://github.com/Laurent-67370/tramontane/releases/tag/apk) sur le téléphone et autorisez l'installation. Pour mettre à jour, touchez **Mettre à jour** quand le menu signale une nouvelle version, puis ouvrez le fichier téléchargé : il s'installe par-dessus l'ancien et les records sont conservés.
 
-**Navigateur :** rien à installer, ouvrez [la page du jeu](https://laurent-67370.github.io/tramontane/) sur ordinateur ou téléphone. Pour mettre à jour, rechargez-la.
+**Navigateur :** rien à installer, ouvrez [la page du jeu](https://laurent-67370.github.io/tramontane/) sur ordinateur ou téléphone. Le menu signale aussi les nouvelles versions.
 
 ## Commandes
 
@@ -32,6 +32,7 @@ L'accélération est automatique.
 | Virer serré, ou freiner en ligne droite | Bouton Virer | Espace ou ↓ | B, X, LB ou LT |
 | Changer de vue | Dans les options | C | Y |
 | Pause | Bouton pause | Échap ou P | Start |
+| Message rapide (en ligne) | Bouton ••• | 1 à 5 | |
 
 - **Aspiration :** restez dans le sillage d'un rival pour recharger le Souffle et gagner de la vitesse. Chaque barre pleine donne une poussée de deux secondes.
 - **Coque :** les murs et les contacts l'abîment, les bandes vertes la réparent. À zéro, la course est perdue.
@@ -60,6 +61,10 @@ Si l'image saccade, passez « Qualité d'image » sur « Légère » dans les op
 1. Dans **En ligne**, un joueur crée un salon et partage son code ou le lien.
 2. Jusqu'à 7 autres le rejoignent, depuis l'APK ou un navigateur.
 3. L'hôte choisit une course simple ou un championnat, le niveau des pilotes virtuels ou aucun, puis lance la course.
+
+**En course :** les écarts avec vos amis, en secondes, s'affichent à gauche (▲ devant vous, ▼ derrière). Cinq messages rapides sont proposés au salon, en course et après l'arrivée ; il n'y a pas de texte libre.
+
+**Spectateur :** si votre machine est détruite, vous suivez la course de vos amis. Après l'arrivée, touchez **Regarder la course**.
 
 **Championnat :** 4 manches, avec le classement général après chacune et un podium à la fin. Les pilotes virtuels marquent aussi des points. Chacun peut changer de machine entre deux manches en repassant par le salon.
 
@@ -105,7 +110,9 @@ Les essais ci-dessous pilotent de vrais navigateurs et demandent [Playwright](ht
 node tools/play.mjs shots touch      # menus et course en solo (ou keys)
 node tools/online.mjs shots          # salon et courses à plusieurs
 node tools/cup.mjs shots             # championnat complet (ou : shots single)
-node tools/version.mjs shots         # avertissement de version
+node tools/duel.mjs shots            # messages, écarts et spectateur
+node tools/version.mjs shots         # avertissement de version dans le salon
+node tools/update.mjs shots          # mise à jour proposée au menu
 node tools/away.mjs silent shots     # hôte qui quitte un instant le jeu
 ```
 
