@@ -1,38 +1,120 @@
 # Tramontane
 
-Jeu de course antigravité en 3D pour Android, original de bout en bout : machines, circuits, décors, sons et musiques. Il s'inspire du genre des courses futuristes à très grande vitesse des années 90, sans en reprendre de contenu.
+Jeu de course antigravité en 3D, pour Android et navigateur, seul ou jusqu'à 8 en ligne. Tout est original : machines, circuits, décors, sons et musiques. Il s'inspire des courses futuristes à très grande vitesse des années 90, sans en reprendre de contenu.
 
-![Aperçu](docs/apercu.jpg)
+**[Jouer dans le navigateur](https://laurent-67370.github.io/tramontane/)** · **[Télécharger l'APK Android](https://github.com/Laurent-67370/tramontane/releases/tag/apk)**
 
-- **12 circuits** dans 6 univers (calanques, canyon, ville, forêt, banquise, mer de nuages), avec tremplins, vrilles et bords ouverts
-- **4 aérolames** au caractère différent : Mistral, Sirocco, Zéphyr, Borée
-- **20 pilotes** en course, 3 niveaux, 3 coupes, course libre, contre-la-montre avec fantôme
-- **Le Souffle** : l'aspiration derrière un rival recharge les poussées
-- Écran tactile, inclinaison, manette ou clavier ; français, anglais, japonais ; filtre cathodique
-- Solo entièrement hors ligne ; multijoueur en ligne facultatif. Sans publicité ni compte
+![Quatre circuits : calanque, ville de nuit, forêt d'automne et banquise](docs/apercu.jpg)
 
-## Jouer dans le navigateur
-**https://laurent-67370.github.io/tramontane/** (ordinateur ou téléphone, sans installation)
+- **12 circuits** dans 6 univers, avec tremplins, vrilles et bords ouverts
+- **4 aérolames** au caractère différent
+- **20 machines** en piste et 3 niveaux : Mousse, Skipper, Cap-hornier
+- **Championnat, course libre et contre-la-montre** avec fantôme
+- **Multijoueur en ligne** : course simple ou championnat, podium et revanche
+- **Le Souffle** : l'aspiration derrière un rival recharge vos poussées
+- Français, anglais, japonais ; filtre télé cathodique
+- Sans publicité ni compte. L'APK se joue hors ligne, sauf le multijoueur
+
+## Installer
+
+**Android (8 ou plus récent) :** ouvrez [`tramontane.apk`](https://github.com/Laurent-67370/tramontane/releases/tag/apk) sur le téléphone et autorisez l'installation. Pour mettre à jour, installez le nouvel APK par-dessus l'ancien : les records sont conservés.
+
+**Navigateur :** rien à installer, ouvrez [la page du jeu](https://laurent-67370.github.io/tramontane/) sur ordinateur ou téléphone. Pour mettre à jour, rechargez-la.
+
+## Commandes
+
+L'accélération est automatique.
+
+| Action | Écran tactile | Clavier | Manette |
+|---|---|---|---|
+| Diriger | Glisser le pouce gauche, incliner le téléphone ou boutons (au choix dans les options) | ← → | Stick gauche ou croix |
+| Lâcher le Souffle | Bouton Souffle | Maj, X ou ↑ | A, RB ou RT |
+| Virer serré, ou freiner en ligne droite | Bouton Virer | Espace ou ↓ | B, X, LB ou LT |
+| Changer de vue | Dans les options | C | Y |
+| Pause | Bouton pause | Échap ou P | Start |
+
+- **Aspiration :** restez dans le sillage d'un rival pour recharger le Souffle et gagner de la vitesse. Chaque barre pleine donne une poussée de deux secondes.
+- **Coque :** les murs et les contacts l'abîment, les bandes vertes la réparent. À zéro, la course est perdue.
+
+Si l'image saccade, passez « Qualité d'image » sur « Légère » dans les options.
+
+## Circuits et machines
+
+| Coupe | Manche 1 | Manche 2 | Manche 3 | Manche 4 |
+|---|---|---|---|---|
+| **Brise** | Calanques d'Azur | Canyon d'Ocre | Haute-Ville | Val d'Automne |
+| **Rafale** | Banquise | Mer de Nuages | Côte des Phares | La Grande Faille |
+| **Tempête** | Boulevard des Pluies | Crêtes d'Ambre | Nuit Polaire | Œil du Cyclone |
+
+| Aérolame | Caractère |
+|---|---|
+| **Mistral** | Trimaran équilibré, le bon choix pour commencer |
+| **Sirocco** | Aile delta robuste et rapide, qui relance doucement |
+| **Zéphyr** | Minuscule et nerveux, à la coque fragile |
+| **Borée** | Catamaran lourd, le plus rapide en ligne droite, difficile à faire tourner |
 
 ## Jouer en ligne
-Menu « En ligne » : un joueur crée un salon et partage son code (ou le lien), jusqu'à 7 autres le rejoignent, depuis l'APK ou un navigateur. L'hôte choisit une course simple ou un championnat de 4 manches, avec classement entre les manches, podium final et revanche.
 
-Les messages passent par un petit relais (dossier [`relay/`](relay/), Cloudflare Workers, offre gratuite), qui marche en Wi-Fi comme en 4G/5G. Il n'enregistre rien, il n'y a pas de compte, et les joueurs ne voient pas l'adresse IP les uns des autres. Le salon ferme si l'hôte le quitte. Sans adresse dans `src/net/relay.js`, le jeu revient à une liaison directe (WebRTC, PeerJS).
+![Salon à deux joueurs, réglé sur un championnat](docs/salon.jpg)
 
-## Installer sur Android
-Onglet **Releases** : ouvrez `tramontane.apk` sur le téléphone (Android 8 ou plus récent) et autorisez l'installation.
+1. Dans **En ligne**, un joueur crée un salon et partage son code ou le lien.
+2. Jusqu'à 7 autres le rejoignent, depuis l'APK ou un navigateur.
+3. L'hôte choisit une course simple ou un championnat, le niveau des pilotes virtuels ou aucun, puis lance la course.
 
-La version (`1.N`, affichée dans le menu) augmente automatiquement à chaque mise à jour ; elle est la même pour la page et l'APK publiés ensemble.
+**Championnat :** 4 manches, avec le classement général après chacune et un podium à la fin. Les pilotes virtuels marquent aussi des points. Chacun peut changer de machine entre deux manches en repassant par le salon.
+
+**Revanche :** les invités la demandent, l'hôte la lance d'un geste, en course simple comme en championnat.
+
+**Versions :** tout le monde doit avoir la même. Le numéro s'affiche sous le titre du menu, et le salon signale qui doit mettre à jour (à partir de la 1.11).
+
+Si l'hôte quitte le salon, celui-ci ferme.
+
+![Podium d'un championnat en ligne](docs/podium.jpg)
+
+### Le relais
+
+Les messages passent par un petit serveur (dossier [`relay/`](relay/), Cloudflare Workers, offre gratuite), en Wi-Fi comme en 4G/5G. Il n'enregistre rien, et les joueurs ne voient pas l'adresse IP les uns des autres. Son adresse est dans `src/net/relay.js` ; si elle est vide, le jeu utilise une liaison directe (WebRTC, PeerJS), que certains réseaux bloquent.
+
+Pour une copie du jeu, installez votre propre relais : voir [`relay/README.md`](relay/README.md).
 
 ## Développer
+
+Il faut Node.js 22 et, pour l'APK, Java 17 et le SDK Android. Gardez l'historique git complet : il donne le numéro de version.
+
 ```bash
 npm ci && npm run build        # crée dist/
 npx http-server dist           # jouer dans un navigateur
 npm test                       # tous les circuits en pilotage automatique
 cd android && ./gradlew assembleRelease
 ```
-`src/sim` contient les règles et la physique (sans affichage), `src/view` le rendu Three.js, `src/ui` les menus et commandes, `tools/music.py` génère la bande-son.
+
+| Dossier | Contenu |
+|---|---|
+| `src/sim` | Règles et physique, sans affichage |
+| `src/view` | Rendu 3D (Three.js) |
+| `src/ui` | Menus, commandes, salon, traductions |
+| `src/net` | Liaison entre joueurs |
+| `src/audio`, `assets/music` | Sons et musiques (`tools/music.py` génère la bande-son) |
+| `android` | Application Android qui contient le jeu |
+| `relay` | Relais du multijoueur |
+| `tools` | Construction et essais |
+
+Les essais ci-dessous pilotent de vrais navigateurs et demandent [Playwright](https://playwright.dev), à installer à part. Lancez d'abord `npm run build`.
+
+```bash
+node tools/play.mjs shots touch      # menus et course en solo (ou keys)
+node tools/online.mjs shots          # salon et courses à plusieurs
+node tools/cup.mjs shots             # championnat complet (ou : shots single)
+node tools/version.mjs shots         # avertissement de version
+node tools/away.mjs silent shots     # hôte qui quitte un instant le jeu
+```
+
+### Publication et versions
+
+Chaque envoi sur `main` publie la page et l'APK. La version vaut `1.N`, où `N` est le nombre de commits : elle augmente donc à chaque mise à jour et reste la même pour la page et l'APK. Pour un changement de documentation seul, ajoutez `[skip ci]` au message de commit : rien n'est republié, et la version des joueurs ne change pas.
 
 `android/app/test.keystore` est une clé de test publique : elle permet d'installer une mise à jour par-dessus la précédente. Prenez une clé privée avant toute publication sur un store.
 
-Three.js est sous licence MIT ; la police Saira Condensed sous licence OFL.
+## Licences
+
+Three.js et PeerJS sont sous licence MIT, la police Saira Condensed sous licence OFL.
