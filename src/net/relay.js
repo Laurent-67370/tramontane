@@ -1,7 +1,7 @@
-// Address of the relay (relay/ folder, on Cloudflare), e.g. 'wss://tramontane-relais.xxx.workers.dev'.
+// Address of the relay (relay/ folder, on Cloudflare), 'wss://...'.
 // Empty: players connect directly through PeerJS.
-const URL_ = '';
-export const relayUrl = () => window.__relay || URL_;
+const URL_ = 'wss://tramontane-relais.lolo-jeux-67.workers.dev';
+export const relayUrl = () => window.__relay ?? URL_;
 
 class Emitter { constructor() { this.h = {}; } on(k, f) { (this.h[k] ||= []).push(f); } emit(k, v) { for (const f of this.h[k] || []) f(v); } }
 class Link extends Emitter { // one player, seen from the other side

@@ -17,7 +17,7 @@ Jeu de course antigravité en 3D pour Android, original de bout en bout : machin
 ## Jouer en ligne
 Menu « En ligne » : un joueur crée un salon et partage son code (ou le lien), jusqu'à 7 autres le rejoignent, depuis l'APK ou un navigateur. Les points se cumulent de course en course.
 
-Les joueurs sont reliés directement entre eux (WebRTC, bibliothèque PeerJS) : il n'y a pas de serveur de jeu ni de compte. Le service public gratuit de PeerJS sert seulement à les mettre en relation. Comme dans tout jeu de pair à pair, l'hôte et ses invités peuvent techniquement voir l'adresse IP les uns des autres. L'application Android transmet aussi son adresse locale (celle du Wi-Fi) aux joueurs du salon, pour que deux appareils du même réseau se trouvent. Le salon ferme si l'hôte le quitte. Essai automatique : `node tools/online.mjs shots` (avec `cloud` pour passer par le vrai service).
+Les messages passent par un petit relais (dossier [`relay/`](relay/), Cloudflare Workers, offre gratuite), qui marche en Wi-Fi comme en 4G/5G. Il n'enregistre rien, il n'y a pas de compte, et les joueurs ne voient pas l'adresse IP les uns des autres. Le salon ferme si l'hôte le quitte. Sans adresse dans `src/net/relay.js`, le jeu revient à une liaison directe (WebRTC, PeerJS).
 
 ## Installer sur Android
 Onglet **Releases** : ouvrez `tramontane.apk` sur le téléphone (Android 8 ou plus récent) et autorisez l'installation.
