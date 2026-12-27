@@ -82,6 +82,8 @@ export class View {
     this.shake = Math.max(0, this.shake - dt * 2.4); const sh = this.shake * this.shake * 0.5 + (P.boost > 0 ? 0.035 : 0) + Math.max(0, P.v / 150 - 0.8) * 0.03; C.position.x += (Math.random() - 0.5) * sh; C.position.y += (Math.random() - 0.5) * sh; C.up.copy(this.up).addScaledVector(V(f.r), P.steer * 0.05).normalize(); C.lookAt(L);
     const want = M.f + Math.max(0, P.v / 140) * 13 + (P.boost > 0 ? 11 : 0); this.fov = (this.fov || want) + (want - (this.fov || want)) * Math.min(1, dt * 4); C.fov = this.fov; C.updateProjectionMatrix();
   }
+  // Screen position above a machine, for name tags; null when out of sight.
+  tag(c) { const m = this.meshes[this.race.crafts.indexOf(c)]; if (!m?.visible) return null; const e = m.matrix.elements, v = new THREE.Vector3(e[12] + e[4] * 2.6, e[13] + e[5] * 2.6, e[14] + e[6] * 2.6), d = v.distanceTo(this.cam.position); if (d > 260) return null; v.project(this.cam); return v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 ? [v.x, v.y, d] : null; }
   boom(P) { const i = this.race.crafts.indexOf(P), e = this.meshes[i].matrix.elements, o = [e[12], e[13], e[14]]; this.sparks.emit(o, [0, 16, 0], 60, 150, [4, 1.4, 0.3], 1.1); this.sparks.emit(o, [0, 8, 0], 26, 60, [1, 1.6, 2.4], 0.8); if (P === this.race.player) this.shake = 1.6; }
 }
 const ROT = new THREE.Matrix4(), EU = new THREE.Euler(), UPV = new THREE.Vector3(0, 1, 0.001), SX = new THREE.Vector3(), SY = new THREE.Vector3();

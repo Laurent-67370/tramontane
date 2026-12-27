@@ -3,6 +3,7 @@ package com.tramontane.game
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.os.VibrationEffect
@@ -170,6 +171,12 @@ class MainActivity : Activity() {
     }
 
     inner class Bridge {
+        @JavascriptInterface
+        fun share(text: String) {
+            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+            runOnUiThread { startActivity(Intent.createChooser(send, null)) }
+        }
+
         @JavascriptInterface
         fun vibrate(ms: Int) {
             val v: Vibrator? = if (Build.VERSION.SDK_INT >= 31) {
