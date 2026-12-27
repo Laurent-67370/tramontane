@@ -1,4 +1,4 @@
-import { Net, cleanName, cleanCode, MAX } from '../net/net.js'; import { relayUrl } from '../net/relay.js'; import { TRACKS } from '../sim/tracks.js'; import { CRAFTS } from '../sim/craft.js'; import { POINTS, FIELD } from '../sim/race.js'; import { t, pick, TRACK_NAMES, CRAFT_TEXT } from './i18n.js'; import { save, store } from './save.js';
+import { Net, cleanName, cleanCode, MAX } from '../net/net.js'; import { relayUrl } from '../net/relay.js'; import { TRACKS, CUPS } from '../sim/tracks.js'; import { CRAFTS } from '../sim/craft.js'; import { POINTS, FIELD } from '../sim/race.js'; import { t, pick, TRACK_NAMES, CRAFT_TEXT, CUP_NAMES } from './i18n.js'; import { save, store } from './save.js';
 const SITE = 'https://laurent-67370.github.io/tramontane/';
 // Rooms and race organisation. `g` gives access to the game (screens, loading, race).
 export class Online {
@@ -11,18 +11,19 @@ export class Online {
   }
   async connect(host, code) {
     const g = this.g; this.leave(); g.screen(`<h2>${t('connecting')}…</h2><nav><button data-a>${t('back')}</button></nav>`, 'pause', () => { this.leave(); this.entry('', code); }); g.on('[data-a]', () => { this.leave(); this.entry('', code); });
-    const n = this.net = new Net({ name: save.name || (host ? 'Skipper' : 'Mousse'), craft: save.craft }, { lobby: () => this.lobby(), go: (c) => this.begin(c), start: (r, at) => { if (this.cfg?.r === r) this.at = at; }, states: (r, a, from) => this.receive(r, a, from), loaded: (r, id) => this.loaded(r, id), left: (p) => this.left(p), returned: (id) => this.returned(id), gone: (e) => { this.stop(); g.leaveRace(); this.entry(e); } });
+    const n = this.net = new Net({ name: save.name || (host ? 'Skipper' : 'Mousse'), craft: save.craft }, { lobby: () => this.lobby(), go: (c) => this.begin(c), start: (r, at) => { if (this.cfg?.r === r) this.at = at; }, states: (r, a, from) => this.receive(r, a, from), loaded: (r, id) => this.loaded(r, id), left: (p) => this.left(p), returned: (id) => this.returned(id), want: (id) => { const R = this.net.room; if (!R.racing && !R.want?.includes(id)) { R.want = [...(R.want || []), id]; this.net.sync(); } }, gone: (e) => { this.stop(); g.leaveRace(); this.entry(e); } });
     try { await (host ? n.create() : n.join(code)); if (this.net === n) { this.show = true; this.lobby(); } } catch (e) { if (this.net !== n) return; n.close(); this.net = null; this.entry(typeof e === 'string' ? e : 'eNet', code, n.why); }
   }
-  leave() { this.net?.close(); this.net = null; this.stop(); this.show = false; }
+  leave() { this.net?.close(); this.net = null; this.stop(); this.show = false; this.view = ''; }
   stop() { this.cfg = null; this.at = null; clearTimeout(this.wait); if (this.net) this.net.lock = false; }
   lobby() {
-    if (!this.net || !this.show) return; const g = this.g, n = this.net, R = n.room, H = n.host, T = TRACKS[R.track] || TRACKS[0], keep = document.activeElement?.dataset?.f, y = document.querySelector('.lobby>*')?.scrollTop || 0, all = [...R.players].sort((a, b) => (R.pts[b.id] || 0) - (R.pts[a.id] || 0));
+    if (this.net && this.view === 'stand') return this.standings();
+    if (!this.net || !this.show) return; const g = this.g, n = this.net, R = n.room, H = n.host, T = TRACKS[R.track] || TRACKS[0], keep = document.activeElement?.dataset?.f, y = document.querySelector('.lobby>*')?.scrollTop || 0, tour = R.tour && !R.tour.done ? R.tour : null, pts = tour ? tour.table : R.pts, cup = CUPS[tour ? tour.cup : R.cup || 0], isCup = tour || R.mode === 'cup', all = [...R.players].sort((a, b) => (pts[b.id] || 0) - (pts[a.id] || 0));
     const seg = (k, l, v) => `<div class="seg" role="group">${l.map(([q, s]) => `<button data-${k}="${q}" data-f="${k}${q}" aria-pressed="${v === q}" ${H ? '' : 'disabled'}>${s}</button>`).join('')}</div>`, alone = R.players.length < 2;
-    g.screen(`<div class="top"><button class="back" data-back>${t('leave')}</button><h2>${t('room')}</h2><span class="roomcode">${g.esc(n.code)}</span><button class="back" data-share data-f="share">${t('share')}</button></div><div class="lobby"><section><ul>${all.map((p) => `<li class="${p.id === n.id ? 'me' : ''}"><b>${g.esc(p.name)}</b><span>${p.id === 'h' ? t('host') + ', ' : ''}${CRAFT_TEXT[CRAFTS[p.craft]?.id || 'mistral'][0]}</span><span>${R.pts[p.id] || 0} ${t('pts')}</span></li>`).join('')}</ul>${n.back ? `<p role="status">${t('again')}</p>` : H && alone ? `<p>${t('alone')}</p>` : ''}</section><section class="set"><button class="trk ${T.biome} ${T.mood}" data-trk data-f="trk" ${H ? '' : 'disabled'}>${g.mapPath(TRACKS.indexOf(T))}<b>${pick(TRACK_NAMES[T.id])}</b>${H ? `<span>${t('change')}</span>` : ''}</button><div>${t('pickCraft')}</div>${`<div class="seg">${CRAFTS.map((c, i) => `<button data-cr="${i}" data-f="cr${i}" aria-pressed="${n.me.craft === i}">${CRAFT_TEXT[c.id][0]}</button>`).join('')}</div>`}<div><span>${t('bots')}</span>${seg('bt', [[1, t('on')], [0, t('off')]], R.bots ? 1 : 0)}</div>${R.bots ? seg('lv', [0, 1, 2].map((l) => [l, t('l' + l)]), R.level) : ''}${H ? `<button class="cta" data-go data-first data-f="go" ${alone ? 'disabled' : ''}>${t('start')}</button>` : `<p>${t(R.racing ? 'racing' : 'hostpick')}</p>`}</section></div>`, 'sheet', () => {});
+    g.screen(`<div class="top"><button class="back" data-back>${t('leave')}</button><h2>${t('room')}</h2><span class="roomcode">${g.esc(n.code)}</span><button class="back" data-share data-f="share">${t('share')}</button></div><div class="lobby"><section><ul>${all.map((p) => `<li class="${p.id === n.id ? 'me' : ''}"><b>${g.esc(p.name)}</b><span>${p.id === 'h' ? t('host') + ', ' : ''}${CRAFT_TEXT[CRAFTS[p.craft]?.id || 'mistral'][0]}</span><span>${pts[p.id] || 0} ${t('pts')}</span></li>`).join('')}</ul>${n.back ? `<p role="status">${t('again')}</p>` : H && alone ? `<p>${t('alone')}</p>` : ''}</section><section class="set">${tour ? '' : seg('md', [['one', t('one')], ['cup', t('cup')]], isCup ? 'cup' : 'one')}${isCup ? `<button class="trk" data-cup data-f="trk" ${H && !tour ? '' : 'disabled'}>${g.mapPath(cup.tracks[tour ? tour.round : 0])}<b>${pick(CUP_NAMES[cup.id])}</b><span>${tour ? `${t('round')} ${tour.round + 1}/4` : H ? t('change') : t('rounds')}</span></button>` : `<button class="trk ${T.biome} ${T.mood}" data-trk data-f="trk" ${H ? '' : 'disabled'}>${g.mapPath(TRACKS.indexOf(T))}<b>${pick(TRACK_NAMES[T.id])}</b>${H ? `<span>${t('change')}</span>` : ''}</button>`}${`<div class="seg" role="group" aria-label="${t('pickCraft')}">${CRAFTS.map((c, i) => `<button data-cr="${i}" data-f="cr${i}" aria-pressed="${n.me.craft === i}">${CRAFT_TEXT[c.id][0]}</button>`).join('')}</div>`}${tour ? '' : `<div class="bots"><span>${t('bots')}</span>${seg('bt', [[-1, t('noBots')], ...[0, 1, 2].map((l) => [l, t('l' + l)])], R.bots ? R.level : -1)}</div>`}${H ? `<button class="cta" data-go data-first data-f="go" ${alone || (tour && R.racing) ? 'disabled' : ''}>${t(tour ? 'next' : isCup ? 'startCup' : 'start')}</button>${tour ? `<button data-stop data-f="stop" ${R.racing ? 'disabled' : ''}>${t('stopCup')}</button>` : ''}` : `<p>${t(R.racing ? 'racing' : tour ? 'hostnext' : 'hostpick')}</p>`}</section></div>`, 'sheet', () => {});
     const first = document.querySelector('.lobby>*'); if (first) first.scrollTop = y; if (keep) document.querySelector(`[data-f="${keep}"]`)?.focus({ preventScroll: true });
     g.on('[data-back]', () => { this.leave(); g.leaveRace(); g.menu(); }); g.on('[data-share]', (b) => this.share(b)); g.on('[data-cr]', (b) => { save.craft = +b.dataset.cr; store(); n.setCraft(save.craft); this.lobby(); }); if (!H) return;
-    g.on('[data-bt]', (b) => { R.bots = b.dataset.bt === '1'; n.sync(); }); g.on('[data-lv]', (b) => { R.level = +b.dataset.lv; n.sync(); }); g.on('[data-trk]', () => { this.show = false; g.pickTrack((i) => { if (i != null) R.track = i; this.show = true; n.sync(); }); }); g.on('[data-go]', () => this.launch());
+    g.on('[data-bt]', (b) => { const v = +b.dataset.bt; R.bots = v >= 0; if (R.bots) R.level = v; n.sync(); }); g.on('[data-md]', (b) => { R.mode = b.dataset.md; n.sync(); }); g.on('[data-stop]', () => { R.tour = null; n.sync(); }); g.on('[data-cup]', () => { this.show = false; g.pickCup((i) => { if (i != null) R.cup = i; this.show = true; n.sync(); }); }); g.on('[data-trk]', () => { this.show = false; g.pickTrack((i) => { if (i != null) R.track = i; this.show = true; n.sync(); }); }); g.on('[data-go]', () => this.launch());
   }
   async share(b) {
     const url = `${SITE}?salon=${this.net.code}`, text = `Tramontane, ${t('code')} : ${this.net.code}\n${url}`; if (window.TramontaneNative?.share) return TramontaneNative.share(text);
@@ -30,12 +31,13 @@ export class Online {
   }
   // --- host: builds the grid, waits for everyone, sets the start time
   launch() {
-    const n = this.net, R = n.room; if (R.players.length < 2) return; this.score(); const humans = R.players.slice(0, MAX).map((p) => ({ id: p.id, name: p.name, craft: p.craft }));
-    const grid = humans.map((p, i) => i).sort((a, b) => (R.pts[humans[a].id] || 0) - (R.pts[humans[b].id] || 0) || Math.random() - 0.5); // leaders start behind
-    const cfg = { r: ++this.r, track: R.track, level: R.level, seed: (Math.random() * 1e6) | 0, field: R.bots ? FIELD : humans.length, grid, humans }; R.racing = true; this.ready = new Set(); this.gone = new Set(); this.scored = false; n.all({ k: 'go', cfg }); n.sync(); this.begin(cfg);
+    const n = this.net, R = n.room; if (R.players.length < 2 || (R.tour && !R.tour.done && R.racing)) return; this.score();
+    if (R.mode === 'cup' || (R.tour && !R.tour.done)) { if (!R.tour || R.tour.done) R.tour = { cup: R.cup || 0, round: 0, table: {}, names: {}, done: false }; } else R.tour = null; const tour = R.tour, pts = tour ? tour.table : R.pts; R.want = []; const humans = R.players.slice(0, MAX).map((p) => ({ id: p.id, name: p.name, craft: p.craft }));
+    const grid = humans.map((p, i) => i).sort((a, b) => (pts[humans[a].id] || 0) - (pts[humans[b].id] || 0) || Math.random() - 0.5); // leaders start behind
+    const cfg = { r: ++this.r, track: tour ? CUPS[tour.cup].tracks[tour.round] : R.track, cup: tour ? { i: tour.cup, round: tour.round } : null, level: R.level, seed: (Math.random() * 1e6) | 0, field: R.bots ? FIELD : humans.length, grid, humans }; R.racing = true; this.ready = new Set(); this.gone = new Set(); this.scored = false; this.closeT = 0; n.all({ k: 'go', cfg }); n.sync(); this.begin(cfg);
   }
   async begin(cfg) {
-    const n = this.net, me = cfg.humans.findIndex((h) => h.id === n.id); if (me < 0) return; this.stop(); this.cfg = cfg; this.me = me; this.show = false; n.lock = true; this.sent = 0; clearTimeout(this.wait);
+    const n = this.net, me = cfg.humans.findIndex((h) => h.id === n.id); if (me < 0) return; this.stop(); this.cfg = cfg; this.me = me; this.show = false; this.view = ''; n.lock = true; this.sent = 0; clearTimeout(this.wait);
     await this.g.netRace(cfg, me, n.host); if (this.cfg !== cfg || this.net !== n) return; n.loaded(cfg.r); if (n.host) this.wait = setTimeout(() => this.fire(), 30000);
   }
   loaded(r, id) { if (this.cfg?.r !== r || this.at) return; this.ready.add(id); this.check(); }
@@ -53,7 +55,34 @@ export class Online {
   frame(input) {
     const race = this.g.race, n = this.net; if (!this.cfg || !n || this.at == null) return; const now = n.clock() - this.at; race.syncTo(now, input);
     if (now - this.sent > 0.05) { this.sent = now; this.odd = !this.odd; if (n.host) n.states(this.cfg.r, race.crafts.filter((c) => c.human || c.done || this.odd).map((c) => (c.net ? c.nt : race.pack(c))).filter(Boolean)); else n.states(this.cfg.r, [race.pack(race.player)]); }
-    if (n.host && !this.scored && race.crafts.every((c) => !c.human || c.done || c.state === 'dead')) { this.closeT = this.closeT || now + 1.5; if (now > this.closeT) { this.closeT = 0; this.score(); n.sync(); } }
+    if (n.host && !this.scored && race.crafts.every((c) => !c.human || c.done || c.state === 'dead' || this.gone.has(this.cfg.humans[c.id].id))) { this.closeT = this.closeT || now + 1.5; if (now > this.closeT) { this.closeT = 0; this.score(); n.sync(); } }
   }
-  score() { const race = this.g.race, R = this.net.room; if (!this.cfg || this.scored) return; this.scored = true; R.racing = false; race.order.forEach((c, i) => { if (c.human && c.done) { const id = this.cfg.humans[c.id].id; R.pts[id] = (R.pts[id] || 0) + (POINTS[i] || 0); } }); }
+  score() { const race = this.g.race, R = this.net.room; if (!this.cfg || this.scored) return; this.scored = true; R.racing = false; race.order.forEach((c, i) => { if (c.human && c.done) { const id = this.cfg.humans[c.id].id; R.pts[id] = (R.pts[id] || 0) + (POINTS[i] || 0); } });
+    const T = this.cfg.cup && R.tour; if (!T || T.done) return; // bots score too, under their pilot number
+    race.order.forEach((c, i) => { const h = c.human && this.cfg.humans[c.id], k = h ? h.id : 'b' + c.id; T.names[k] = h ? h.name : ''; T.table[k] = (T.table[k] || 0) + (c.state === 'dead' || (h && !c.done) ? 0 : POINTS[i] || 0); });
+    T.round++; T.done = T.round >= 4;
+  }
+  // --- after the race: buttons under the results, cup standings, podium
+  wishes() { const n = this.net, w = n.room.players.filter((p) => p.id !== n.id && n.room.want?.includes(p.id)).map((p) => this.g.esc(p.name)); return w.length ? `<p class="wish" role="status">${w.join(', ')} ${t(w.length > 1 ? 'wantRs' : 'wantR')}</p>` : ''; }
+  rematch() { const n = this.net, R = n.room; if (n.host) return `<button class="cta" data-a="r" data-first ${R.players.length < 2 ? 'disabled' : ''}>${t('rematch')}</button>`; const asked = R.want?.includes(n.id); return `<button class="cta" data-a="r" data-first ${asked ? 'disabled' : ''}>${t(asked ? 'asked' : 'rematch')}</button>`; }
+  sub() { const c = this.cfg?.cup; return c ? `${pick(CUP_NAMES[CUPS[c.i].id])}, ${t('round')} ${c.round + 1}/4` : ''; }
+  nav() {
+    const R = this.net?.room; if (!R) return ''; const back = `<button data-a="l">${t('lobby')}</button>`;
+    if (R.racing) return `<p>${t('waiting')}</p><div class="row">${back}</div>`;
+    return this.cfg?.cup && R.tour ? `<div class="row"><button class="cta" data-a="s" data-first>${t(R.tour.done ? 'toPodium' : 'standings')}</button>${back}</div>` : `${this.wishes()}<div class="row">${this.rematch()}${back}</div>`;
+  }
+  act(a) { const n = this.net; if (!n) return; if (a === 'l') { this.view = ''; this.show = true; this.g.toLobby(); this.lobby(); } else if (a === 's') { this.view = 'stand'; this.ended = false; this.standings(); } else if (n.host) this.launch(); else n.want(); }
+  standings() {
+    const g = this.g, n = this.net, R = n.room, T = R.tour; if (!T) return this.act('l'); const o = Object.keys(T.table).sort((a, b) => T.table[b] - T.table[a] || (a[0] === 'b') - (b[0] === 'b')), me = o.indexOf(n.id), name = (k) => g.esc(k[0] === 'b' ? g.pilot(+k.slice(1)) : T.names[k]), alone = R.players.length < 2;
+    const row = (k) => `<tr class="${k === n.id ? 'me' : k[0] === 'b' ? '' : 'pal'}"><td>${o.indexOf(k) + 1}</td><td>${name(k)}</td><td></td><td>${T.table[k]} ${t('pts')}</td></tr>`, pickRows = (l, max) => { const h = l.filter((k) => k[0] !== 'b').slice(0, max), r = l.filter((k) => k[0] === 'b').slice(0, max - h.length); return l.filter((k) => h.includes(k) || r.includes(k)); };
+    const back = `<button data-a="l">${t('lobby')}</button>`, sub = `<p class="sub">${pick(CUP_NAMES[CUPS[T.cup].id])}, ${T.done ? t('final') : `${T.round}/4`}</p>`;
+    if (T.done) {
+      if (!this.ended) { this.ended = true; if (me >= 0 && me < 3) g.fanfare(); }
+      g.screen(`<h2>${t(me === 0 ? 'champion' : me > 0 && me < 3 ? 'podium' : 'done')}</h2>${sub}<ol class="podium">${[1, 0, 2].filter((i) => o[i]).map((i) => `<li class="p${i + 1} ${o[i] === n.id ? 'me' : ''}"><b>${name(o[i])}</b><span>${T.table[o[i]]} ${t('pts')}</span><i>${i + 1}</i></li>`).join('')}</ol><table>${pickRows(o.slice(3), 3).map(row).join('')}</table><nav>${this.wishes()}<div class="row">${this.rematch()}${back}</div></nav>`, 'result net-end', () => {});
+    } else {
+      const nx = TRACKS[CUPS[T.cup].tracks[T.round]];
+      g.screen(`<h2>${t('standings')}</h2>${sub}<table>${pickRows(o, 8).map(row).join('')}</table><nav>${alone ? `<p>${t('alone')}</p>` : n.host ? '' : `<p>${t('hostnext')}</p>`}<div class="row">${n.host ? `<button class="cta" data-a="r" data-first ${alone ? 'disabled' : ''}>${t('next')} : ${pick(TRACK_NAMES[nx.id])}</button>` : ''}${back}</div></nav>`, 'result', () => {});
+    }
+    g.on('[data-a]', (b) => this.act(b.dataset.a));
+  }
 }

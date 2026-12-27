@@ -70,7 +70,7 @@ export class Net {
     c.on('data', (m) => { if (!m || typeof m !== 'object') return; const q = this.conns.get(c); if (q) q.seen = now();
       if (m.k === 'hi' && !q) { const key = typeof m.key === 'string' ? m.key.slice(0, 48) : '', known = key && this.keys.get(key); if (known) for (const [o, w] of this.conns) if (w.id === known) { this.conns.delete(o); try { o.close(); } catch { /* already gone */ } this.room.players = this.room.players.filter((x) => x.id !== known); }
         if (this.room.players.length >= MAX) { c.send({ k: 'full' }); setTimeout(() => c.close(), 500); return; } const id = known || 'g' + (this.gid = (this.gid || 0) + 1); if (key) this.keys.set(key, id); this.conns.set(c, { id, seen: now() }); this.room.players.push({ id, name: cleanName(m.name) || '?', craft: craftOk(m.craft) }); c.send({ k: 'yo', id, n: ++this.seq, room: this.room }); if (known) this.on.returned(id); this.sync(); return; }
-      if (!q) return; if (m.k === 'p') c.send({ k: 'q', a: m.a, h: now() }); else if (m.k === 'me') { const p = this.player(q.id); if (p) { p.craft = craftOk(m.craft); this.sync(); } } else if (m.k === 's') this.on.states(m.r, m.a, q.id); else if (m.k === 'ok') this.on.loaded(m.r, q.id);
+      if (!q) return; if (m.k === 'p') c.send({ k: 'q', a: m.a, h: now() }); else if (m.k === 'rv') this.on.want(q.id); else if (m.k === 'me') { const p = this.player(q.id); if (p) { p.craft = craftOk(m.craft); this.sync(); } } else if (m.k === 's') this.on.states(m.r, m.a, q.id); else if (m.k === 'ok') this.on.loaded(m.r, q.id);
     });
     const bye = () => this.drop(c); c.on('close', bye); c.on('error', bye);
   }
@@ -79,6 +79,7 @@ export class Net {
   sync() { this.all({ k: 'l', n: ++this.seq, room: this.room }); this.on.lobby(); }
   all(m) { if (this.p?.broadcast) return this.p.broadcast(m); for (const c of this.conns.keys()) if (c.open) c.send(m); }
   // --- both
+  want() { if (this.c?.open) this.c.send({ k: 'rv' }); }
   setCraft(v) { this.me.craft = v; if (this.host) { this.player('h').craft = v; this.sync(); } else if (this.c?.open) this.c.send({ k: 'me', craft: v }); }
   states(r, a) { const m = { k: 's', r, a }; if (this.host) this.all(m); else if (this.c?.open) this.c.send(m); }
   loaded(r) { if (this.host) this.on.loaded(r, 'h'); else if (this.c?.open) this.c.send({ k: 'ok', r }); }

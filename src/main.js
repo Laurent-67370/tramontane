@@ -30,6 +30,10 @@ async function menu(first) {
 function demo() { orbit = null; grid({ mode: 'demo', level: 1, craft: Math.random() * 4 | 0, laps: 99, seed: Date.now() % 9999 }); race.t = -0.01; for (let i = 0; i < 900; i++) race.tick(1 / 120); demoCam = 0; }
 const levels = () => `<div class="seg" role="group" aria-label="${t('level')}">${[0, 1, 2].map((l) => `<button data-l="${l}" aria-pressed="${save.level === l}">${t('l' + l)}</button>`).join('')}</div>`;
 const bindLevels = () => on('[data-l]', (b) => { save.level = +b.dataset.l; store(); ui.querySelectorAll('[data-l]').forEach((q) => q.setAttribute('aria-pressed', q === b)); });
+function pickCup(done) {
+  screen(`<div class="top">${backBtn()}<h2>${t('pickCup')}</h2></div><div class="cups">${CUPS.map((c, i) => `<button class="cup" data-c="${i}" ${i ? '' : 'data-first'}><b>${pick(CUP_NAMES[c.id])}</b><div>${c.tracks.map((q) => `<figure>${mapPath(q)}<figcaption>${pick(TRACK_NAMES[TRACKS[q].id])}</figcaption></figure>`).join('')}</div></button>`).join('')}</div>`, 'sheet', () => done(null));
+  on('[data-back]', () => done(null)); on('[data-c]', (b) => done(+b.dataset.c));
+}
 function cups() {
   screen(`<div class="top">${backBtn()}<h2>${t('pickCup')}</h2>${levels()}</div><div class="cups">${CUPS.map((c, i) => `<button class="cup" data-c="${i}" ${i ? '' : 'data-first'}><b>${pick(CUP_NAMES[c.id])}</b><div>${c.tracks.map((q) => `<figure>${mapPath(q)}<figcaption>${pick(TRACK_NAMES[TRACKS[q].id])}</figcaption></figure>`).join('')}</div><span>${save.cups[c.id + save.level] ? `${t('best')} : ${ord(save.cups[c.id + save.level])}` : '&nbsp;'}</span></button>`).join('')}</div>`, 'sheet', menu);
   on('[data-back]', () => menu()); on('[data-c]', (b) => { sel.cup = +b.dataset.c; crafts(cups); }); bindLevels();
@@ -53,12 +57,14 @@ async function netRace(cfg, me, host) {
 function leaveRace() { mode = 'menu'; auto = paused = false; hudEl.hidden = padEl.hidden = true; input.playing = false; audio.play('title'); ui.hidden = false; }
 function toast(s) { if (mode === 'race') hud.msg(s, 'small', 2); }
 function netResult() { // refreshed while the others are still racing
+  if (online.view !== 'res') return;
   const P = race.player, top = race.order.slice(0, 8); for (const c of race.order) if (c.human && !top.includes(c)) { let i = top.length - 1; while (i > 0 && top[i].human) i--; top[i] = c; } top.sort((a, b) => a.rank - b.rank);
   const h = top.map((c) => `<tr class="${c === P ? 'me' : ''}"><td>${c.rank}</td><td>${esc(c.human ? c.name : PILOTS[c.id] || PILOTS[1])}</td><td>${CRAFT_TEXT[c.spec.id][0]}</td><td>${c.state === 'dead' ? '–' : c.done ? time(c.total) : '…'}</td></tr>`).join(''), e = ui.querySelector('table'); if (e && e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; const q = ui.querySelector('h2'); if (P.done) q.textContent = ord(P.rank); }
+  const v = online.nav(), b = ui.querySelector('nav'); if (b && b.dataset.h !== v) { b.dataset.h = v; b.innerHTML = v; on('nav [data-a]', (x) => online.act(x.dataset.a)); if (!matchMedia('(pointer:coarse)').matches) b.querySelector('[data-first],button')?.focus({ preventScroll: true }); }
 }
 function netFinish() {
   mode = 'result'; input.playing = false; padEl.hidden = hudEl.hidden = true; const P = race.player; if (P.done && P.rank <= 3) audio.sfx('finish'); orbit = P.done ? { a: 0.6, d: 12, h: 2.6, shift: 3, fov: 44, spin: 0.25 } : null;
-  screen(`<h2>${P.done ? ord(P.rank) : t('lost')}</h2><table></table><nav class="row"><button class="cta" data-a="l" data-first>${t('lobby')}</button></nav>`, 'result', () => {}); netResult(); on('[data-a]', () => { mode = 'lobby'; audio.play('title'); online.show = true; online.lobby(); });
+  online.view = 'res'; screen(`<h2>${P.done ? ord(P.rank) : t('lost')}</h2><p class="sub">${online.sub()}</p><table></table><nav></nav>`, 'result', () => {}); netResult();
 }
 function crafts(from) {
   mode = 'pick'; const show = () => { grid({ mode: 'trial', craft: save.craft }); race.player.s = 40; race.player.lap = 0; race.t = 0; orbit = { a: 2.5, d: 10.5, h: 2.3, shift: 1.9, fov: 40 }; }; show();
@@ -144,7 +150,7 @@ function navigate(d) {
   const all = [...ui.querySelectorAll('button,input')]; if (!a || !ui.contains(a)) { (ui.querySelector('[data-first]') || all[0])?.focus(); return true; } const r = a.getBoundingClientRect(), cx = r.x + r.width / 2, cy = r.y + r.height / 2; let best = null, bs = 1e9; for (const e of all) { if (e === a) continue; const q = e.getBoundingClientRect(), dx = q.x + q.width / 2 - cx, dy = q.y + q.height / 2 - cy, m = d === 'left' ? -dx : d === 'right' ? dx : d === 'up' ? -dy : dy, o = Math.abs(d === 'left' || d === 'right' ? dy : dx); if (m < 6) continue; const s = m + o * 2.2; if (s < bs) { bs = s; best = e; } } if (best) { best.focus(); best.scrollIntoView({ block: 'nearest' }); audio.sfx('move'); } return true;
 }
 async function boot() {
-  setLang(O.lang); audio = new Audio(O); view = new View($('#gl')); view.setQuality(O.quality); input = new Input(O, padEl); hud = new Hud(hudEl); online = new Online({ screen, on, backBtn, esc, menu, mapPath, pickTrack, netRace, leaveRace, toast, get race() { return race; } }); apply(); view.onThunder = () => audio.sfx('thunder');
+  setLang(O.lang); audio = new Audio(O); view = new View($('#gl')); view.setQuality(O.quality); input = new Input(O, padEl); hud = new Hud(hudEl); online = new Online({ screen, on, backBtn, esc, menu, mapPath, pickTrack, pickCup, netRace, leaveRace, toast, pilot: (i) => PILOTS[i] || PILOTS[1], fanfare: () => audio.sfx('finish'), toLobby: () => { mode = 'lobby'; audio.play('title'); }, get race() { return race; } }); apply(); view.onThunder = () => audio.sfx('thunder');
   input.onNav = navigate; input.onBoost = () => { if (mode === 'race' && !paused && !auto && race.t > 0) race.player.tryBoost(); }; input.onPause = () => { if (mode === 'race' && !paused && !auto) pause(); else backFn?.(); }; input.onCam = () => { if (mode === 'race') { view.camMode = O.camera = (O.camera + 1) % 3; store(); } };
   $('#pz').addEventListener('click', pause); addEventListener('resize', () => view.resize()); const wake = () => audio.start(); addEventListener('pointerdown', wake); addEventListener('keydown', wake); addEventListener('contextmenu', (e) => { if (e.target.type !== 'text' && !e.target.classList?.contains('roomcode')) e.preventDefault(); });
   const back = () => { audio.hold(false); online.wake(); }, away = () => { pause(); audio.hold(true); }; document.addEventListener('visibilitychange', () => (document.hidden ? away() : back())); window.__pause = away; window.__resume = back; window.__back = () => { if (mode === 'race' && !paused && !auto) { pause(); return true; } if (backFn) { audio.sfx('back'); backFn(); return true; } return false; };
