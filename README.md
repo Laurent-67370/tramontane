@@ -113,6 +113,7 @@ node tools/cup.mjs shots             # championnat complet (ou : shots single)
 node tools/duel.mjs shots            # messages, écarts et spectateur
 node tools/version.mjs shots         # avertissement de version dans le salon
 node tools/update.mjs shots          # mise à jour proposée au menu
+node tools/screens.mjs shots         # mise en page sur 13 tailles d'écran
 node tools/away.mjs silent shots     # hôte qui quitte un instant le jeu
 ```
 
