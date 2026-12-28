@@ -209,6 +209,10 @@ class MainActivity : Activity() {
             runOnUiThread { startActivity(Intent.createChooser(send, null)) }
         }
 
+        /** Closes the game and takes it off the recent apps. */
+        @JavascriptInterface
+        fun quit() = runOnUiThread { finishAndRemoveTask() }
+
         /** The link the game was opened with, once. */
         @JavascriptInterface
         fun link(): String { val l = link; link = ""; return l }

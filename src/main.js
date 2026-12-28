@@ -24,8 +24,18 @@ async function menu(first) {
   online.leave(); auto = false;
   mode = 'menu'; paused = false; cup = null; hudEl.hidden = padEl.hidden = true; input.playing = false; audio.play('title');
   if (first || loaded !== 0 + O.quality) await loadTrack(0); demo(); if (pending && !first) return openLink();
-  screen(`<header><h1>Tramontane</h1><p>${t('tag')} <small>${t('version')} ${__VERSION__}</small></p></header><nav>${[['cup', 'cupD'], ['net', 'netD'], ['daily', 'dailyD'], ['free', 'freeD'], ['elim', 'elimD'], ['trial', 'trialD']].map(([k, d], i) => `<button class="big" data-k="${k}" ${i ? '' : 'data-first'}><b>${t(k)}</b><span>${k === 'daily' && mine() ? time(mine().total) : t(d)}</span></button>`).join('')}<div class="row"><button data-k="how">${t('how')}</button><button data-k="options">${t('options')}</button>${canFull() ? `<button data-k="full">${t('full')}</button>` : ''}</div></nav>`, 'home'); offer();
-  on('[data-k]', (b) => { const k = b.dataset.k; if (k === 'full') { document.fullscreenElement ? document.exitFullscreen() : goFull(); } else if (k === 'options') options(menu); else if (k === 'how') how(); else if (k === 'net') online.entry(); else if (k === 'daily') challenge(); else { sel.kind = k; k === 'cup' ? cups() : tracks(); } });
+  screen(`<header><h1>Tramontane</h1><p>${t('tag')} <small>${t('version')} ${__VERSION__}</small></p></header><nav>${[['cup', 'cupD'], ['net', 'netD'], ['daily', 'dailyD'], ['free', 'freeD'], ['elim', 'elimD'], ['trial', 'trialD']].map(([k, d], i) => `<button class="big" data-k="${k}" ${i ? '' : 'data-first'}><b>${t(k)}</b><span>${k === 'daily' && mine() ? time(mine().total) : t(d)}</span></button>`).join('')}<div class="row"><button data-k="how">${t('how')}</button><button data-k="options">${t('options')}</button>${canFull() ? `<button data-k="full">${t('full')}</button>` : ''}<button data-k="exit">${t('exit')}</button></div></nav>`, 'home', exit); offer();
+  on('[data-k]', (b) => { const k = b.dataset.k; if (k === 'full') { document.fullscreenElement ? document.exitFullscreen() : goFull(); } else if (k === 'options') options(menu); else if (k === 'how') how(); else if (k === 'exit') exit(); else if (k === 'net') online.entry(); else if (k === 'daily') challenge(); else { sel.kind = k; k === 'cup' ? cups() : tracks(); } });
+}
+// Leaving: the Android game really closes. A browser only closes windows that the page may close (an installed
+// game, usually); otherwise sound and 3D stop and the player closes the tab.
+function exit() {
+  screen(`<h2>${t('exitQ')}</h2><nav><button class="cta" data-a="y" data-first>${t('exit')}</button><button data-a="n">${t('stay')}</button></nav>`, 'pause', menu);
+  on('[data-a]', async (b) => {
+    if (b.dataset.a === 'n') return menu(); store(); if (window.TramontaneNative?.quit) return TramontaneNative.quit();
+    if (document.fullscreenElement) await document.exitFullscreen().catch(() => {}); mode = 'off'; paused = true; audio.hold(true); const back = () => { audio.hold(false); menu(); };
+    screen(`<h2>${t('stopped')}</h2><p>${t('offT')}</p><nav><button data-a data-first>${t('reopen')}</button></nav>`, 'pause off', back); on('[data-a]', back); window.close();
+  });
 }
 // A newer version is out: one button on the title screen.
 async function offer(tries = 2) {
@@ -96,7 +106,7 @@ const foeLine = (v, m) => { const won = m && m.total < v.total; return `<li><spa
 // On an Android browser the same link can be handed to the installed game.
 const appBtn = (link) => (link && WEB && /Android/.test(navigator.userAgent) ? `<a class="app" href="intent://lien?${esc(link)}#Intent;scheme=tramontane;package=com.tramontane.game;S.browser_fallback_url=${encodeURIComponent(`${SITE}#${link}&app=0`)};end">${t('inApp')}</a>` : '');
 let pending = '';
-const free = () => !busy && !online.net && !['race', 'load', 'watch'].includes(mode);
+const free = () => !busy && !online.net && !['race', 'load', 'watch', 'off'].includes(mode);
 async function openLink() { // a received run: today's challenge, or a time trial on its circuit
   const s = pending; if (!s || !free()) return; pending = ''; let r; try { r = await readGhost(s); } catch { r = null; } if (!free()) { pending = s; return; }
   if (loaded !== 0 + O.quality) { await loadTrack(0); } hudEl.hidden = padEl.hidden = true; paused = false; cup = null; audio.play('title'); const link = s.includes('&app=0') ? '' : s;
@@ -215,7 +225,7 @@ async function boot() {
   $('#pz').addEventListener('click', pause); $('#sayb').setAttribute('aria-label', t('say')); $('#sayb').addEventListener('click', () => sayPanel($('#sayp').hidden));
   const say = (v) => { online.say(v); sayPanel(false); }; document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-e]'); if (b) say(+b.dataset.e); }); addEventListener('keydown', (e) => { const m = /^Digit([1-5])$/.exec(e.code); if (m && !e.repeat && online.net && document.activeElement?.type !== 'text') say(m[1] - 1); });
   addEventListener('resize', () => view.resize()); const wake = () => audio.start(); addEventListener('pointerdown', wake); addEventListener('keydown', wake); addEventListener('contextmenu', (e) => { if (e.target.type !== 'text' && !e.target.classList?.contains('roomcode')) e.preventDefault(); });
-  const back = () => { audio.hold(false); online.wake(); }, away = () => { pause(); audio.hold(true); }; document.addEventListener('visibilitychange', () => (document.hidden ? away() : back())); window.__pause = away; window.__resume = back; window.__back = () => { if (mode === 'race' && !paused && !auto) { pause(); return true; } if (backFn) { audio.sfx('back'); backFn(); return true; } return false; };
+  const back = () => { if (mode !== 'off') audio.hold(false); online.wake(); }, away = () => { pause(); audio.hold(true); }; document.addEventListener('visibilitychange', () => (document.hidden ? away() : back())); window.__pause = away; window.__resume = back; window.__back = () => { if (mode === 'race' && !paused && !auto) { pause(); return true; } if (backFn) { audio.sfx('back'); backFn(); return true; } return false; };
   $('#gl').addEventListener('webglcontextlost', (e) => { e.preventDefault(); setTimeout(() => location.reload(), 300); });
   if (document.fonts) await Promise.race([Promise.all([document.fonts.load('800 20px "Saira Condensed"'), document.fonts.load('600 20px "Saira Condensed"')]), new Promise((r) => setTimeout(r, 1500))]);
   follow(() => busy || ['race', 'load', 'watch'].includes(mode) || !!online.net); window.__game = { get race() { return race; }, get mode() { return mode; }, get online() { return online; }, view, save, input }; await menu(true); requestAnimationFrame(frame);

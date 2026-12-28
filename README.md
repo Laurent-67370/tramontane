@@ -19,6 +19,8 @@ Jeu de course antigravité en 3D, pour Android et navigateur, seul ou jusqu'à 8
 
 **Android (8 ou plus récent) :** ouvrez [`tramontane.apk`](https://github.com/Laurent-67370/tramontane/releases/tag/apk) sur le téléphone et autorisez l'installation. Pour mettre à jour, touchez **Mettre à jour** quand le menu signale une nouvelle version, et le jeu télécharge puis installe lui-même la nouvelle version (à partir de la 1.16). La première fois, Android demande d'autoriser Tramontane à installer des applications ; il peut aussi demander une confirmation (toujours sur Xiaomi, Redmi et POCO). Si l'installation n'aboutit pas, touchez **Installer** dans le message du jeu. Le jeu se ferme ensuite : rouvrez-le, les records sont conservés. L'installation attend toujours la fin d'une course ou la sortie d'un salon.
 
+**Quitter :** le bouton **Quitter** du menu (ou la touche retour, ou Échap) ferme l'application Android. Dans un navigateur, le jeu s'arrête et, si l'onglet ne peut pas se fermer tout seul, il vous dit de le fermer.
+
 **Navigateur :** rien à installer, ouvrez [la page du jeu](https://laurent-67370.github.io/tramontane/) sur ordinateur ou téléphone. Le menu signale aussi les nouvelles versions.
 
 ## Commandes
@@ -128,6 +130,7 @@ node tools/cup.mjs shots             # championnat complet (ou : shots single)
 node tools/duel.mjs shots            # messages, écarts et spectateur
 node tools/duo.mjs shots             # salon Duel, limité à deux
 node tools/elim.mjs shots            # mode Élimination, seul et en ligne
+node tools/exit.mjs shots            # quitter le jeu
 node tools/daily.mjs shots           # défi du jour et partage
 node tools/ghost.mjs shots           # fantôme partagé
 node tools/version.mjs shots         # avertissement de version dans le salon
