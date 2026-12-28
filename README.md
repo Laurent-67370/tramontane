@@ -1,6 +1,6 @@
 # Tramontane
 
-Jeu de course antigravité en 3D, pour Android et navigateur, seul ou jusqu'à 8 en ligne. Tout est original : machines, circuits, décors, sons et musiques. Il s'inspire des courses futuristes à très grande vitesse des années 90, sans en reprendre de contenu.
+Jeu de course antigravité en 3D, pour Android, iPhone et navigateur, seul ou jusqu'à 8 en ligne. Tout est original : machines, circuits, décors, sons et musiques. Il s'inspire des courses futuristes à très grande vitesse des années 90, sans en reprendre de contenu.
 
 **[Jouer dans le navigateur](https://laurent-67370.github.io/tramontane/)** · **[Télécharger l'APK Android](https://github.com/Laurent-67370/tramontane/releases/tag/apk)**
 
@@ -24,6 +24,14 @@ Jeu de course antigravité en 3D, pour Android et navigateur, seul ou jusqu'à 8
 ## Installer
 
 **Android (8 ou plus récent) :** ouvrez [`tramontane.apk`](https://github.com/Laurent-67370/tramontane/releases/tag/apk) sur le téléphone et autorisez l'installation. Pour mettre à jour, touchez **Mettre à jour** quand le menu signale une nouvelle version : le jeu télécharge puis installe lui-même la nouvelle version. La première fois, Android demande d'autoriser Tramontane à installer des applications ; il peut aussi demander une confirmation (toujours sur Xiaomi, Redmi et POCO). Si l'installation n'aboutit pas, touchez **Installer** dans le message du jeu. Le jeu se ferme ensuite : rouvrez-le, les records sont conservés. L'installation attend toujours la fin d'une course ou la sortie d'un salon.
+
+**iPhone et iPad :** ouvrez [la page du jeu](https://laurent-67370.github.io/tramontane/) dans Safari, touchez **Partager**, puis **Sur l'écran d'accueil**. Ouvrez ensuite Tramontane depuis son icône, avec Internet la première fois : le jeu et ses musiques (environ 17 Mo) s'enregistrent. Les mises à jour se font avec le bouton du menu.
+
+- Les records faits dans Safari ne passent pas dans le jeu installé : emportez-les avec **Ma progression**.
+- Un lien reçu s'ouvre dans Safari. Pour y jouer dans le jeu installé, copiez-le et touchez **Coller un lien** dans le menu.
+- Les vibrations n'existent pas sur iPhone.
+
+**Hors ligne :** dès que le menu affiche « jouable hors ligne », tout le solo marche sans connexion, sur iPhone comme dans les autres navigateurs. Dans un onglet, seules les musiques déjà entendues sont gardées. Jouer à plusieurs demande toujours Internet.
 
 **Quitter :** le bouton **Quitter** du menu (ou la touche retour, ou Échap) ferme l'application Android. Dans un navigateur, le jeu s'arrête et, si l'onglet ne peut pas se fermer tout seul, il vous dit de le fermer.
 
@@ -178,7 +186,7 @@ cd android && ./gradlew assembleRelease
 | `src/view` | Rendu 3D (Three.js) |
 | `src/ui` | Menus, commandes, salon, traductions |
 | `src/net` | Liaison entre joueurs |
-| `src/audio`, `assets/music` | Sons et musiques (`tools/music.py` génère la bande-son) |
+| `src/audio`, `assets/music` | Sons et musiques (`tools/music.py` génère la bande-son, `npm run m4a` les copies pour iPhone) |
 | `android` | Application Android qui contient le jeu |
 | `relay` | Relais du multijoueur |
 | `tools` | Construction et essais |
@@ -204,6 +212,8 @@ node tools/daily.mjs shots           # défi du jour et partage
 node tools/ghost.mjs shots           # fantôme partagé
 node tools/version.mjs shots         # avertissement de version dans le salon
 node tools/update.mjs shots          # mise à jour proposée au menu, puis ses étapes
+node tools/offline.mjs shots         # jeu installé sur iPhone (simulé) : hors ligne et mise à jour
+node tools/ios.mjs shots             # jeu dans WebKit, le moteur de Safari (Linux, voir l'en-tête)
 node tools/screens.mjs shots         # mise en page sur 13 tailles d'écran
 node tools/away.mjs silent shots     # hôte qui quitte un instant le jeu
 node tools/shot.mjs shots 12,13 10,20 high 4   # images 3D : circuits, secondes, qualité, aérolame

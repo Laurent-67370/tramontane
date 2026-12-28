@@ -1,4 +1,4 @@
-import { t } from './i18n.js'; import { around } from '../view/replay.js';
+import { t } from './i18n.js'; import { IOS, keepFile } from './web.js'; import { around } from '../view/replay.js';
 // Souvenir photo: the race is frozen, the player turns around the machine, then keeps or sends the picture.
 // g: { screen, on, esc, view, rec, T, title: [line, line], close, sfx }
 const native = () => window.TramontaneNative, b64 = (blob) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result.slice(r.result.indexOf(',') + 1)); r.readAsDataURL(blob); });
@@ -30,10 +30,10 @@ export class Photo {
     x.fillStyle = '#f2efe6'; x.font = `italic 800 ${70 * u}px ${F}`; x.fillText('Tramontane', m, H - m); x.textAlign = 'right'; x.font = `800 ${44 * u}px ${F}`; x.fillText(name, W - m, H - m - (one || two ? 46 * u : 0)); x.fillStyle = '#d6dde3'; x.font = `600 ${34 * u}px ${F}`; x.fillText([one, two].filter(Boolean).join('   '), W - m, H - m); x.fillStyle = '#ff5a1f'; x.fillRect(m, H - m - 78 * u, 90 * u, 7 * u);
     const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.92)); if (!blob || !document.querySelector('.photo')) return; // left meanwhile
     const url = URL.createObjectURL(blob), file = `tramontane-${stamp()}.jpg`, F2 = () => new File([blob], file, { type: 'image/jpeg' }), N = native(), again = () => { URL.revokeObjectURL(url); this.open(); }; let can = !!N?.sendPhoto; try { can ||= !!navigator.canShare?.({ files: [F2()] }); } catch { /* no file sharing here */ }
-    g.screen(`<img src="${url}" alt="${t('photo')}"><nav><button class="cta" data-keep data-first>${t('keepP')}</button>${can ? `<button data-send>${t('sendP')}</button>` : ''}<button data-again>${t('redo')}</button><button data-back>${t('back')}</button><p role="status"></p></nav>`, 'photo print', again);
+    g.screen(`<img src="${url}" alt="${t('photo')}"><nav><button class="cta" data-keep data-first>${t(IOS && can ? 'keepIos' : 'keepP')}</button>${can && !IOS ? `<button data-send>${t('sendP')}</button>` : ''}<button data-again>${t('redo')}</button><button data-back>${t('back')}</button><p role="status"></p></nav>`, 'photo print', again);
     const say = (k) => { const p = document.querySelector('.print p'); if (p) p.textContent = k ? t(k) : ''; };
     g.on('[data-again]', again); g.on('[data-back]', () => { URL.revokeObjectURL(url); g.close(); });
-    g.on('[data-keep]', async () => { if (!N?.savePhoto) { download(blob, file); return say('phDown'); } window.__file = (k) => say({ saved: 'phFile', fail: 'phFail' }[k]); const r = N.savePhoto(await b64(blob), file); say({ ok: 'phSaved', fail: 'phFail' }[r]); });
+    g.on('[data-keep]', async () => { if (!N?.savePhoto) { const r = await keepFile(blob, file, download); return say(r === 'down' ? 'phDown' : ''); } window.__file = (k) => say({ saved: 'phFile', fail: 'phFail' }[k]); const r = N.savePhoto(await b64(blob), file); say({ ok: 'phSaved', fail: 'phFail' }[r]); });
     g.on('[data-send]', async () => { if (N?.sendPhoto) return say(N.sendPhoto(await b64(blob), file) ? '' : 'phFail'); try { await navigator.share({ files: [F2()], title: 'Tramontane' }); } catch { /* cancelled */ } });
   }
 }

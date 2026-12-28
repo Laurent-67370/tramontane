@@ -1,4 +1,7 @@
+import { MUSIC_EXT } from '../ui/web.js';
 // Music is streamed from the bundled soundtrack; every effect is synthesised.
+// AAC pads both ends with a little silence: loop between them.
+function seam(b, s) { const c = [0, b.numberOfChannels - 1].map((k) => b.getChannelData(k)), n = b.length, quiet = (i) => Math.abs(c[0][i]) + Math.abs(c[1][i]) < 2e-4; let i = 0, j = 0; while (i < 4096 && quiet(i)) i++; while (j < 4096 && quiet(n - 1 - j)) j++; s.loopStart = i / b.sampleRate; s.loopEnd = (n - j) / b.sampleRate; }
 export class Audio {
   constructor(opt) { this.opt = opt; this.buf = {}; this.want = null; }
   start() {
@@ -18,7 +21,7 @@ export class Audio {
   async play(name) {
     if (this.want === name) return; this.want = name; if (!this.ctx) return; const x = this.ctx; const old = this.cur; if (old) { old.g.gain.setTargetAtTime(0, x.currentTime, 0.25); old.s.stop(x.currentTime + 1.5); this.cur = null; }
     if (!name) return;
-    try { const r = await fetch(`music/${name}.ogg`); const b = await x.decodeAudioData(await r.arrayBuffer()); if (this.want !== name) return; const s = x.createBufferSource(), g = x.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; g.gain.setTargetAtTime(1, x.currentTime, 0.15); s.connect(g).connect(this.mg); s.start(); this.cur = { s, g }; } catch (e) { console.warn('music', name, e); }
+    try { let b, bad; for (const e of MUSIC_EXT) { try { const r = await fetch(`music/${name}.${e}`); if (!r.ok) throw Error(r.status); b = await x.decodeAudioData(await r.arrayBuffer()); break; } catch (err) { bad = err; } } if (!b) throw bad; if (this.want !== name) return; const s = x.createBufferSource(), g = x.createGain(); s.buffer = b; s.loop = true; if (MUSIC_EXT[0] === 'm4a') seam(b, s); g.gain.value = 0; g.gain.setTargetAtTime(1, x.currentTime, 0.15); s.connect(g).connect(this.mg); s.start(); this.cur = { s, g }; } catch (e) { console.warn('music', name, e); }
   }
   engine(P, on) {
     if (!this.ctx) return; const e = this.eng, t = this.ctx.currentTime, set = (p, v) => p.setTargetAtTime(v, t, 0.06), v = on && P ? P.v / 140 : 0, b = P && P.boost > 0 ? 1 : 0;

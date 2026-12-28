@@ -1,3 +1,4 @@
+import { keepFile } from './web.js';
 import { t } from './i18n.js'; import { save, store } from './save.js'; import { COLORS, has } from './colors.js'; import { download } from './photo.js'; import { TRACKS, CUPS } from '../sim/tracks.js'; import { CRAFTS } from '../sim/craft.js'; import { dayOf } from '../sim/daily.js'; import { cleanName, cleanUid } from '../net/net.js'; import { FIELDS, trim } from './duels.js';
 // Progress in a file. Reading one back only ever adds: the better of the two results stays. Files come
 // from outside, so nothing is taken without being checked. The settings stay those of each device.
@@ -28,7 +29,7 @@ export function backup(g, back, msg = '') {
   const here = () => document.querySelector('.bk'), say = (k) => { const p = document.querySelector('.bkm'); if (p) p.textContent = t(k); }, kept = (k) => { save.saved = Date.now(); store(); if (here()) backup(g, back, t(k)); };
   g.on('[data-back]', back); window.__file = (k) => { if (k === 'saved') kept('bkOk'); else if (k === 'open') { const x = N.file(); if (x) read(x); } else if (k === 'fail') say('bkFail'); };
   const read = (x) => { let n; try { n = merge(x); } catch { return say('bkBad'); } if (here()) backup(g, back, n ? `${t('bkDone')} ${n}` : t('bkSame')); g.reward(); };
-  g.on('[data-s]', () => { const d = new Date(), name = `tramontane-progression-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`, x = pack(); if (N?.saveFile) return N.saveFile(x, name); download(new Blob([x], { type: 'application/json' }), name); kept('bkDown'); });
+  g.on('[data-s]', () => { const d = new Date(), name = `tramontane-progression-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`, x = pack(); if (N?.saveFile) return N.saveFile(x, name); keepFile(new Blob([x], { type: 'application/json' }), name, download).then((r) => r && kept(r === 'down' ? 'bkDown' : 'bkKept')); });
   g.on('[data-l]', () => { if (N?.openFile) return N.openFile(); const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.addEventListener('change', async () => { const f = i.files[0]; if (f) f.size > 2e7 ? say('bkBad') : read(await f.text()); }); i.click(); });
   return read;
 }

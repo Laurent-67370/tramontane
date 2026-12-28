@@ -1,3 +1,4 @@
+import { IOS } from './web.js';
 // One steering value and two actions, whatever the device.
 export class Input {
   constructor(opt, el) {
@@ -5,7 +6,7 @@ export class Input {
     const keys = { ArrowLeft: 'l', KeyA: 'l', KeyQ: 'l', ArrowRight: 'r', KeyD: 'r', Space: 'drift', ArrowDown: 'drift', KeyS: 'drift' };
     addEventListener('keydown', (e) => { const nav = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.code]; if (!e.repeat || nav) { if (nav && this.onNav(nav)) return e.preventDefault(); } if (e.repeat) return; if (keys[e.code]) this.k[keys[e.code]] = 1; if (['ShiftLeft', 'ShiftRight', 'KeyX', 'ArrowUp'].includes(e.code)) this.onBoost(); if (e.code === 'Escape' || e.code === 'KeyP') this.onPause(); if (e.code === 'KeyC') this.onCam(); if (e.code === 'Space' && this.playing) e.preventDefault(); });
     addEventListener('keyup', (e) => { if (keys[e.code]) this.k[keys[e.code]] = 0; }); addEventListener('blur', () => { this.k = {}; });
-    addEventListener('devicemotion', (e) => { const g = e.accelerationIncludingGravity; if (!g || g.x == null) return; const a = (screen.orientation?.angle ?? 90) === 270 ? -1 : 1; this.tilt += (Math.atan2(g.y * a, Math.hypot(g.x, g.z)) - this.tilt) * 0.35; });
+    addEventListener('devicemotion', (e) => { const g = e.accelerationIncludingGravity; if (!g || g.x == null) return; const o = screen.orientation?.angle ?? window.orientation ?? 90, a = (o === 270 || o === -90 ? -1 : 1) * (IOS ? -1 : 1); /* Safari measures gravity the other way round */ this.tilt += (Math.atan2(g.y * a, Math.hypot(g.x, g.z)) - this.tilt) * 0.35; });
     // Android forwards controllers itself; browsers are polled.
     window.__pad = (x, y, b) => this.padState(x, y, b); this.build();
   }
@@ -18,6 +19,7 @@ export class Input {
   build() {
     const E = this.el, ids = {}; E.innerHTML = '<div class="zone"></div><div class="stick"><i></i></div><button class="tl" aria-label="left"></button><button class="tr" aria-label="right"></button><button class="tdrift"></button><button class="tboost"></button>'; const q = (s) => E.querySelector(s), zone = q('.zone'), stick = q('.stick'), knob = q('.stick i');
     const set = () => { let s = 0; for (const k in ids) if (ids[k].z) s = ids[k].v; if (this.lb) s -= 1; if (this.rb) s += 1; this.touch.steer = s; };
+    zone.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false }); // Safari: a swipe from the edge must steer, not go back a page
     zone.addEventListener('pointerdown', (e) => { if (this.opt.steer !== 'slide') return; zone.setPointerCapture(e.pointerId); ids[e.pointerId] = { z: 1, x: e.clientX, v: 0 }; stick.style.cssText = `left:${e.clientX}px;top:${e.clientY}px;opacity:1`; knob.style.transform = ''; });
     zone.addEventListener('pointermove', (e) => { const p = ids[e.pointerId]; if (!p) return; const R = Math.min(innerWidth * 0.085, 78) / this.opt.sens; let d = (e.clientX - p.x) / R; if (Math.abs(d) > 1.15) { p.x = e.clientX - Math.sign(d) * R * 1.15; d = Math.sign(d) * 1.15; } p.v = Math.sign(d) * Math.min(1, Math.abs(d)) ** 1.25; knob.style.transform = `translateX(${p.v * 44}px)`; set(); });
     const up = (e) => { if (!ids[e.pointerId]) return; delete ids[e.pointerId]; stick.style.opacity = 0; set(); }; zone.addEventListener('pointerup', up); zone.addEventListener('pointercancel', up);

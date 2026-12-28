@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "description": "Course antigravité en 3D pour Android",
   "scripts": {
+    "m4a": "for f in assets/music/*.ogg; do ffmpeg -y -v error -i $f -c:a aac -b:a 128k -movflags +faststart ${f%.ogg}.m4a; done",
     "build": "node tools/build.mjs",
     "test": "node tools/sim.mjs"
   },

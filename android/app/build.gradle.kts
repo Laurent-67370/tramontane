@@ -39,7 +39,7 @@ android {
 val copyGame by tasks.registering(Copy::class) {
     val dist = rootProject.projectDir.resolve("../dist")
     doFirst { check(dist.resolve("game.js").exists()) { "Run « npm ci && npm run build » first." } }
-    from(dist)
+    from(dist) { exclude("**/*.m4a", "sw.js") } // iPhone tunes and offline page: not for the APK
     into(layout.buildDirectory.dir("generated/gameAssets/game"))
 }
 tasks.named("preBuild") { dependsOn(copyGame) }
