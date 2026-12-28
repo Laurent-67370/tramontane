@@ -5,7 +5,7 @@ export const MAX = 8, SAYS = 5; const PREFIX = 'tramontane-v1-', ABC = 'ABCDEFGH
 export const cleanName = (s) => String(s ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 14);
 export const cleanVer = (s) => (/^\d{1,3}\.\d{1,6}$/.test(s) ? s : ''); // empty: 1.10 or older, which did not say
 export const cleanCode = (s) => String(s ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
-const now = () => performance.now() / 1000, craftOk = (v) => (Number.isInteger(v) && v >= 0 && v < 4 ? v : 0);
+const now = () => performance.now() / 1000, craftOk = (v) => (Number.isInteger(v) && v >= 0 && v < 4 ? v : 0), colOk = (v) => (Number.isInteger(v) && v >= 0 && v < 99 ? v : 0); // an unknown colour is shown as the original one
 
 export class Net {
   // on: { lobby(), go(cfg), start(at), states(list), end(), gone(reason), left(player) }
@@ -70,8 +70,8 @@ export class Net {
   accept(c) {
     c.on('data', (m) => { if (!m || typeof m !== 'object') return; const q = this.conns.get(c); if (q) q.seen = now();
       if (m.k === 'hi' && !q) { const key = typeof m.key === 'string' ? m.key.slice(0, 48) : '', known = key && this.keys.get(key); if (known) for (const [o, w] of this.conns) if (w.id === known) { this.conns.delete(o); try { o.close(); } catch { /* already gone */ } this.room.players = this.room.players.filter((x) => x.id !== known); }
-        if (this.room.players.length >= (this.room.max || MAX)) { c.send({ k: 'full' }); setTimeout(() => c.close(), 500); return; } const id = known || 'g' + (this.gid = (this.gid || 0) + 1); if (key) this.keys.set(key, id); this.conns.set(c, { id, seen: now() }); this.room.players.push({ id, name: cleanName(m.name) || '?', craft: craftOk(m.craft), v: cleanVer(m.v) }); c.send({ k: 'yo', id, n: ++this.seq, room: this.room }); if (known) this.on.returned(id); this.sync(); return; }
-      if (!q) return; if (m.k === 'p') c.send({ k: 'q', a: m.a, h: now() }); else if (m.k === 'e') { if (now() - (q.said || 0) > 1) { q.said = now(); this.tell(q.id, m.v); } } else if (m.k === 'rv') this.on.want(q.id); else if (m.k === 'me') { const p = this.player(q.id); if (p) { p.craft = craftOk(m.craft); this.sync(); } } else if (m.k === 's') this.on.states(m.r, m.a, q.id); else if (m.k === 'ok') this.on.loaded(m.r, q.id);
+        if (this.room.players.length >= (this.room.max || MAX)) { c.send({ k: 'full' }); setTimeout(() => c.close(), 500); return; } const id = known || 'g' + (this.gid = (this.gid || 0) + 1); if (key) this.keys.set(key, id); this.conns.set(c, { id, seen: now() }); this.room.players.push({ id, name: cleanName(m.name) || '?', craft: craftOk(m.craft), col: colOk(m.col), v: cleanVer(m.v) }); c.send({ k: 'yo', id, n: ++this.seq, room: this.room }); if (known) this.on.returned(id); this.sync(); return; }
+      if (!q) return; if (m.k === 'p') c.send({ k: 'q', a: m.a, h: now() }); else if (m.k === 'e') { if (now() - (q.said || 0) > 1) { q.said = now(); this.tell(q.id, m.v); } } else if (m.k === 'rv') this.on.want(q.id); else if (m.k === 'me') { const p = this.player(q.id); if (p) { p.craft = craftOk(m.craft); p.col = colOk(m.col); this.sync(); } } else if (m.k === 's') this.on.states(m.r, m.a, q.id); else if (m.k === 'ok') this.on.loaded(m.r, q.id);
     });
     const bye = () => this.drop(c); c.on('close', bye); c.on('error', bye);
   }
@@ -84,7 +84,7 @@ export class Net {
   // Quick messages: a number from a fixed list, never free text.
   say(v) { const t = now(); if (t - (this.said || 0) < 1.2) return; this.said = t; if (this.host) this.tell('h', v); else if (this.c?.open) this.c.send({ k: 'e', v }); }
   want() { if (this.c?.open) this.c.send({ k: 'rv' }); }
-  setCraft(v) { this.me.craft = v; if (this.host) { this.player('h').craft = v; this.sync(); } else if (this.c?.open) this.c.send({ k: 'me', craft: v }); }
+  setCraft(craft, col) { Object.assign(this.me, { craft, col }); if (this.host) { Object.assign(this.player('h'), { craft, col }); this.sync(); } else if (this.c?.open) this.c.send({ k: 'me', craft, col }); }
   states(r, a) { const m = { k: 's', r, a }; if (this.host) this.all(m); else if (this.c?.open) this.c.send(m); }
   loaded(r) { if (this.host) this.on.loaded(r, 'h'); else if (this.c?.open) this.c.send({ k: 'ok', r }); }
   beat() { const t = now(); if (this.last && t - this.last > 4) { for (const q of this.conns.values()) q.seen = t; this.seen = t; } this.last = t; this.rtt *= 1.02; if (this.host) { const age = t - (this.renewed || t), p = this.p; if (this.open && ((!p.open && age > 5) || (!this.room.racing && age > 45))) this.renew(); for (const [c, q] of this.conns) if (t - q.seen > 15) this.drop(c); } else if (this.id && !this.back) { this.ping(); if (t - this.seen > 15) this.lost(); } }

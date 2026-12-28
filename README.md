@@ -67,6 +67,21 @@ Si l'image saccade, passez « Qualité d'image » sur « Légère » dans les op
 | **Zéphyr** | Minuscule et nerveux, à la coque fragile |
 | **Borée** | Catamaran lourd, le plus rapide en ligne droite, difficile à faire tourner |
 
+### Couleurs à débloquer
+
+15 couleurs s'ajoutent à celle d'origine, à choisir pour chaque aérolame avec le bouton **Couleurs**. On peut toutes les essayer en 3D, même verrouillées. Les autres joueurs voient la vôtre en ligne.
+
+| Couleur | Pour la débloquer |
+|---|---|
+| **Écume** | Un podium dans une coupe |
+| **Azur**, **Safran**, **Orage**, **Lave** | Gagner la Coupe Brise, Rafale, Tempête ou Ouragan |
+| **Chrome** | Gagner les quatre coupes |
+| **Grand large**, **Or** | Gagner une coupe, puis les quatre, au niveau Cap-hornier |
+| **Sable**, **Tour du monde** | Un temps sur 4 circuits, puis sur les 16 |
+| **Aube**, **Zénith**, **Aurore** | Le Défi du jour terminé 1 jour, puis 3 et 7 jours de suite |
+| **Spectre** | Battre le fantôme d'un ami |
+| **Braise** | Gagner une course en Élimination |
+
 ## Jouer en ligne
 
 ![Salon à deux joueurs, réglé sur un championnat](docs/salon.jpg)
@@ -130,6 +145,7 @@ node tools/cup.mjs shots             # championnat complet (ou : shots single)
 node tools/duel.mjs shots            # messages, écarts et spectateur
 node tools/duo.mjs shots             # salon Duel, limité à deux
 node tools/elim.mjs shots            # mode Élimination, seul et en ligne
+node tools/colors.mjs shots          # couleurs à débloquer, seul et en ligne
 node tools/exit.mjs shots            # quitter le jeu
 node tools/daily.mjs shots           # défi du jour et partage
 node tools/ghost.mjs shots           # fantôme partagé

@@ -103,18 +103,19 @@ function panelTex() {
 }
 export const LIVERIES = [['#e9eef2', '#ff5a1f'], ['#c8102e', '#f4e9d8'], ['#f5b700', '#1b1f27'], ['#123c69', '#ffd23f'], ['#1d7a5f', '#f0f0ea'], ['#6b2fb3', '#5ff0d0'], ['#101319', '#ff2f6d'], ['#ff7a00', '#0f2a43'], ['#8fd3ff', '#0c2340'], ['#d6d8dc', '#1f6fff'], ['#5b1020', '#f2c078'], ['#b7ff3c', '#1a1d22'], ['#f4a6c1', '#5a1846'], ['#2b2f38', '#2fe6ff'], ['#f3efe4', '#0b6e4f'], ['#0077a8', '#ff8f6b'], ['#7a4a2b', '#ffe3b0'], ['#e23e94', '#fdf6f0'], ['#3d4f2a', '#f6d33c'], ['#2743d2', '#ffffff']];
 export const PLAYER_LIVERY = { mistral: ['#edf1f4', '#ff5420'], sirocco: ['#b3261e', '#f3c46b'], zephyr: ['#19b5a5', '#fff3d6'], boree: ['#1c2f57', '#c9e6ff'] };
-export function makeCraft(id, [main, sec]) {
+export function repaint(m, [main, sec, metal = 0, shift = 0]) { const { U } = m.userData; U.uMain.value.set(main); U.uSec.value.set(sec); U.uFin.value.set(metal, shift); }
+export function makeCraft(id, paint) {
   const { geo, jets, tips } = craftGeo(id);
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, normalMap: panelTex(), normalScale: new THREE.Vector2(0.55, 0.55), envMapIntensity: 1.15 });
-  const U = { uMain: { value: new THREE.Color(main) }, uSec: { value: new THREE.Color(sec) }, uGlow: { value: 1 }, uHurt: { value: 0 } };
+  const U = { uMain: { value: new THREE.Color() }, uSec: { value: new THREE.Color() }, uFin: { value: new THREE.Vector2() }, uGlow: { value: 1 }, uHurt: { value: 0 } };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 mr; varying vec3 vMr;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMr=mr;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMr; uniform vec3 uMain,uSec; uniform float uGlow,uHurt;')
-      .replace('#include <color_fragment>', 'vec3 mk=vColor.rgb; diffuseColor.rgb=uMain*mk.r+uSec*mk.g+vec3(.028,.031,.038)*mk.b; if(mk.b>.8&&mk.r>.8) diffuseColor.rgb=vec3(0.);')
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vMr.y;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vMr.x*.8;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMr; uniform vec3 uMain,uSec; uniform vec2 uFin; uniform float uGlow,uHurt;')
+      .replace('#include <color_fragment>', 'vec3 mk=vColor.rgb; float fr=uFin.y>0.?smoothstep(.12,.72,1.-abs(dot(normalize(vNormal),normalize(vViewPosition))))*uFin.y:0.; diffuseColor.rgb=mix(uMain,uSec,fr)*mk.r+uSec*mk.g+vec3(.028,.031,.038)*mk.b; if(mk.b>.8&&mk.r>.8) diffuseColor.rgb=vec3(0.);')
+      .replace('#include <roughnessmap_fragment>', 'float fin=uFin.x*step(mk.b,.5)*step(vMr.z,.5); float roughnessFactor=mix(vMr.y,.2,fin);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=mix(vMr.x*.8,.95,fin);')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=step(.5,vMr.z)*(vMr.z>1.5?vec3(2.4,.12,.08):mix(vec3(.4,1.6,2.6),vec3(3.6,1.5,.4),clamp(uGlow-1.,0.,1.))*uGlow); totalEmissiveRadiance+=uHurt*vec3(1.2,.1,.05);');
   };
-  const mesh = new THREE.Mesh(geo, m); mesh.castShadow = true; mesh.receiveShadow = true; mesh.userData = { U, jets, tips }; return mesh;
+  const mesh = new THREE.Mesh(geo, m); mesh.castShadow = true; mesh.receiveShadow = true; mesh.userData = { U, jets, tips }; repaint(mesh, paint); return mesh;
 }
 export const blobTex = () => tex(canvas(64, 64, (g) => { const q = g.createRadialGradient(32, 32, 3, 32, 32, 32); q.addColorStop(0, 'rgba(0,0,0,.85)'); q.addColorStop(0.55, 'rgba(0,0,0,.5)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }), { clamp: true });

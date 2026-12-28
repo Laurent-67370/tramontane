@@ -4,7 +4,7 @@ import { bakeSky, skyDome, sunDir } from './sky.js';
 import { buildRoad } from './road.js';
 import { buildTerrain } from './terrain.js';
 import { buildProps } from './props.js';
-import { makeCraft, LIVERIES, PLAYER_LIVERY, blobTex } from './crafts3d.js';
+import { makeCraft, repaint, LIVERIES, PLAYER_LIVERY, blobTex } from './crafts3d.js';
 import { Plumes, Sparks, Ribbon, Weather } from './fx.js';
 import { Post } from './post.js';
 import { CRAFTS } from '../sim/craft.js';
@@ -40,9 +40,10 @@ export class View {
     for (const m of this.meshes) { this.scene.remove(m, m.userData.blob); m.material.dispose(); } this.meshes = []; this.race = race; this.ribbons.forEach((r) => r.reset()); this.camPos = null;
     const bg = new THREE.PlaneGeometry(5.4, 8.6); bg.rotateX(-Math.PI / 2); const bm = new THREE.MeshBasicMaterial({ map: this.blob, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
     const add = (id, liv) => { const m = makeCraft(id, liv); m.matrixAutoUpdate = false; const b = new THREE.Mesh(bg, bm.clone()); b.matrixAutoUpdate = false; b.renderOrder = 2; m.userData.blob = b; this.scene.add(m, b); this.meshes.push(m); return m; };
-    for (const c of race.crafts) add(c.spec.id, c === race.player ? PLAYER_LIVERY[c.spec.id] : LIVERIES[c.id % LIVERIES.length]);
+    for (const c of race.crafts) add(c.spec.id, c.paint || (c === race.player ? PLAYER_LIVERY[c.spec.id] : LIVERIES[c.id % LIVERIES.length]));
     this.ghost = null; if (ghost) { const g = add(CRAFTS[ghost.craft].id, ['#9fe8ff', '#ffffff']); g.material.transparent = true; g.material.opacity = 0.32; g.castShadow = false; g.userData.blob.visible = false; this.ghost = g; this.meshes.pop(); this.ghostMesh = g; }
   }
+  paint(p) { repaint(this.meshes[this.race.crafts.indexOf(this.race.player)], p); }
   place(m, s, x, h, psi, roll, pitch, t, seed) {
     const f = this.T.frame(s, this.f), hv = 0.62 + h + Math.sin(t * 2.6 + seed) * 0.05, R = V(f.r), U = V(f.u).normalize(), Tn = V(f.t);
     const c = Math.cos(psi), sn = Math.sin(psi), F = Tn.clone().multiplyScalar(c).addScaledVector(R, sn), R2 = R.clone().multiplyScalar(c).addScaledVector(Tn, -sn);

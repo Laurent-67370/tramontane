@@ -1,5 +1,5 @@
 import { Track } from './sim/track.js'; import { TRACKS, CUPS } from './sim/tracks.js'; import { Race, POINTS, FIELD, ELIM } from './sim/race.js'; import { CRAFTS } from './sim/craft.js'; import { daily, dayOf } from './sim/daily.js';
-import { View } from './view/view.js'; import { Audio } from './audio/audio.js'; import { Input } from './ui/input.js'; import { Hud } from './ui/hud.js'; import { save, store, time } from './ui/save.js'; import { Online, sayBar, shareText } from './ui/online.js'; import { newer, update, follow, SITE } from './ui/update.js'; import { ghostLink, readGhost } from './ui/ghost.js'; import { cleanCode, cleanName } from './net/net.js'; import { t, pick, setLang, craftDesc, ord, LANGS, TRACK_NAMES, CUP_NAMES, CRAFT_TEXT } from './ui/i18n.js';
+import { View } from './view/view.js'; import { Audio } from './audio/audio.js'; import { Input } from './ui/input.js'; import { Hud } from './ui/hud.js'; import { save, store, time } from './ui/save.js'; import { Online, sayBar, shareText } from './ui/online.js'; import { newer, update, follow, SITE } from './ui/update.js'; import { COLORS, has, colorOf, paintOf, earn, swatch, swatches } from './ui/colors.js'; import { ghostLink, readGhost } from './ui/ghost.js'; import { cleanCode, cleanName } from './net/net.js'; import { t, pick, setLang, craftDesc, ord, LANGS, TRACK_NAMES, CUP_NAMES, CRAFT_TEXT } from './ui/i18n.js';
 
 const $ = (s) => document.querySelector(s), O = save.opt, ui = $('#ui'), hudEl = $('#hud'), padEl = $('#pad'), ASSIST = [0.12, 0.55, 0.85];
 const PILOTS = ['', 'Yann Kerbrat', 'Inès Falaise', 'Otto Brandt', 'Mei Sakura', 'Tomas Reyes', 'Awa Diallo', 'Lars Holm', 'Nadia Sorel', 'Bruno Costa', 'Zoé Marchal', 'Ivan Petrov', 'Kofi Mensah', 'Elsa Lindqvist', 'Hugo Vidal', 'Priya Nair', 'Marco Bellini', 'Salma Haddad', 'Finn O’Dea', 'Clara Weiss'];
@@ -18,7 +18,7 @@ async function loadTrack(i) {
   const tick = async (k) => { bar.style.transform = `scaleX(${k})`; await new Promise((r) => { requestAnimationFrame(() => setTimeout(r, 0)); }); };
   await tick(0.04); T = new Track(TRACKS[i]); await view.load(T, tick); loaded = i + O.quality; L.hidden = true; busy = false;
 }
-function grid(o) { race = new Race(T, o); view.setCrafts(race, o.ghost); return race; }
+function grid(o) { race = new Race(T, o); for (const c of race.crafts) { const h = o.net?.humans[c.id]; c.paint = c === race.player ? paintOf(c.spec.id, colorOf(c.spec.id)) : COLORS[h?.col]?.paint; } view.setCrafts(race, o.ghost); return race; }
 
 async function menu(first) {
   online.leave(); auto = false;
@@ -69,7 +69,22 @@ async function netRace(cfg, me, host) {
   grid({ mode: 'race', level: cfg.level, assist: ASSIST[O.assist], seed: cfg.seed, elim: cfg.elim, net: { humans: cfg.humans, me, host, field: cfg.field, grid: cfg.grid } }); race.here = (i) => online.here(i); orbit = null; view.camMode = O.camera; view.shake = 0;
   hud.init(race, T); hudEl.hidden = false; labels(); padEl.hidden = !touch; input.reset(); input.playing = true; mode = 'race'; audio.play(T.def.biome); hud.msg(t('waiting'), 'small', 60);
 }
-function leaveRace() { mode = 'menu'; auto = paused = false; hudEl.hidden = padEl.hidden = true; input.playing = false; audio.play('title'); ui.hidden = false; }
+function leaveRace() { if (mode === 'pick') demo(); mode = 'menu'; auto = paused = false; hudEl.hidden = padEl.hidden = true; input.playing = false; audio.play('title'); ui.hidden = false; }
+// Colours: every one can be tried on, the locked ones say how to win them.
+function colors(done) {
+  const id = CRAFTS[save.craft].id, live = !!race.online; if (!live && mode !== 'pick') { mode = 'pick'; stage(); } let cur = colorOf(id); save.fresh = []; store();
+  const leave = () => { if (!live) view.paint(paintOf(id, colorOf(id))); done(); };
+  screen(`<div class="top">${backBtn()}<h2>${t('colors')}</h2><span class="date">${CRAFT_TEXT[id][0]}, ${COLORS.filter((_, i) => has(i)).length}/${COLORS.length}</span></div><aside><div class="info"></div><button class="cta" data-ok data-first></button></aside><div class="swatches">${swatches(id)}</div>`, 'pick paint', leave);
+  const draw = () => {
+    const c = COLORS[cur], [a, b] = c.need(save), ok = has(cur), go = ui.querySelector('[data-ok]'); ui.querySelector('.info').innerHTML = `<h3>${pick(c.name)}</h3><p>${pick(c.how)}</p>${ok ? (cur ? `<small>${t('unlocked')}</small>` : '') : b > 1 ? `<div class="prog"><i style="width:${a / b * 100}%"></i></div><small>${a}/${b}</small>` : ''}`; go.disabled = !ok; go.textContent = t(ok ? 'keepIt' : 'locked');
+    ui.querySelectorAll('[data-w]').forEach((q) => { q.setAttribute('aria-pressed', +q.dataset.w === cur); q.setAttribute('aria-label', pick(COLORS[q.dataset.w].name)); }); if (!live) view.paint(paintOf(id, cur));
+  };
+  draw(); on('[data-back]', leave); on('[data-w]', (b) => { cur = +b.dataset.w; draw(); }); on('[data-ok]', () => { save.paint[id] = cur; store(); leave(); });
+}
+function reward() {
+  const l = earn(); if (!l.length) return; const G = $('#gain'); G.innerHTML = `${l.slice(0, 6).map((i) => `<i class="dot" style="${swatch('mistral', i)}"></i>`).join('')}<span>${t(l.length > 1 ? 'gains' : 'gain')} : <b>${l.length > 2 ? l.length : l.map((i) => pick(COLORS[i].name)).join(', ')}</b></span>`;
+  G.className = ui.className === 'home' ? 'low' : ''; G.hidden = false; clearTimeout(reward.t); requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(reward.t); reward.t = setTimeout(() => { G.hidden = true; }, 8000); })); // counted once drawn: the first image can be slow audio.sfx('charge');
+}
 function toast(s) { if (mode === 'race') hud.msg(s, 'small', 2); }
 function chat(who, s, me) {
   const C = $('#chat'), p = document.createElement('p'), b = document.createElement('b'); b.textContent = who; p.append(b, ' ' + s); if (me) p.className = 'me'; C.append(p); while (C.children.length > 3) C.firstChild.remove(); setTimeout(() => p.remove(), 4000); if (!me) { audio.sfx('charge'); buzz(25); }
@@ -94,7 +109,7 @@ function netResult() { // refreshed while the others are still racing
 }
 function netFinish() {
   mode = 'result'; input.playing = false; padEl.hidden = hudEl.hidden = true; const P = race.player; if (P.done && P.rank <= 3 && !race.cheered) { race.cheered = true; audio.sfx('finish'); } orbit = P.done ? { a: 0.6, d: 12, h: 2.6, shift: 3, fov: 44, spin: 0.25 } : null;
-  online.view = 'res'; screen(`<h2>${P.done || P.cut ? ord(P.rank) : t('lost')}</h2><p class="sub">${online.sub()}</p><table></table><nav></nav><div class="say">${sayBar()}</div>`, 'result', () => {}); netResult();
+  online.view = 'res'; screen(`<h2>${P.done || P.cut ? ord(P.rank) : t('lost')}</h2><p class="sub">${online.sub()}</p><table></table><nav></nav><div class="say">${sayBar()}</div>`, 'result', () => {}); netResult(); if (race.elim && P.done && P.rank === 1) { save.elimWon = 1; reward(); }
 }
 // --- daily challenge: today's best attempt, days in a row, time received from a friend
 const mine = (d = dayOf()) => (save.daily?.day === d ? save.daily : null), streak = () => (save.streak && dayOf() - save.streak.last <= 1 ? save.streak.n : 0), rival = (d) => (save.rival?.day === d ? save.rival : null);
@@ -134,12 +149,13 @@ function dayDone(P) { // keeps the best attempt; true if it is a new one
 }
 const versus = (v, P) => `${esc(v.name || t('friend'))} : ${time(v.total)} (${P.total < v.total ? '−' : '+'}${Math.abs(P.total - v.total).toFixed(2)})`;
 function daySub(best) { const m = mine(sel.day.day), v = rival(sel.day.day), P = race.player; return [best ? `<mark>${t('newrec')}</mark>` : m ? `${t('today')} : ${time(m.total)}` : '', v && P.done ? versus(v, P) : '', streak() > 1 ? `${streak()} ${t('streak')}` : ''].filter(Boolean).join(' &nbsp; '); }
+const stage = () => { grid({ mode: 'trial', craft: save.craft }); race.player.s = 40; race.player.lap = 0; race.t = 0; orbit = { a: 2.5, d: 10.5, h: 2.3, shift: 1.9, fov: 40 }; };
 function crafts(from) {
-  mode = 'pick'; const show = () => { grid({ mode: 'trial', craft: save.craft }); race.player.s = 40; race.player.lap = 0; race.t = 0; orbit = { a: 2.5, d: 10.5, h: 2.3, shift: 1.9, fov: 40 }; }; show();
-  const draw = () => { const c = CRAFTS[save.craft]; ui.querySelector('.info').innerHTML = `<h3>${CRAFT_TEXT[c.id][0]}</h3><p>${craftDesc(c.id)}</p><dl>${c.bars.map((v, i) => `<dt>${t('b' + i)}</dt><dd>${'<i></i>'.repeat(v)}${'<u></u>'.repeat(5 - v)}</dd>`).join('')}</dl>`; ui.querySelectorAll('[data-m]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.m === save.craft)); };
+  mode = 'pick'; stage();
+  const draw = () => { const c = CRAFTS[save.craft]; ui.querySelector('.info').innerHTML = `<h3>${CRAFT_TEXT[c.id][0]}</h3><p>${craftDesc(c.id)}</p><dl>${c.bars.map((v, i) => `<dt>${t('b' + i)}</dt><dd>${'<i></i>'.repeat(v)}${'<u></u>'.repeat(5 - v)}</dd>`).join('')}</dl>`; ui.querySelectorAll('[data-m]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.m === save.craft)); ui.querySelector('[data-col] .dot').style = swatch(c.id, colorOf(c.id)); };
   const leave = () => { mode = 'menu'; demo(); from(); };
-  screen(`<div class="top">${backBtn()}<h2>${t('pickCraft')}</h2>${sel.kind === 'trial' ? foeSeg(save.ghost[TRACKS[sel.track].id], save.foes[TRACKS[sel.track].id]) : ''}</div><aside><div class="info"></div><button class="cta" data-go data-first>${t('race')}</button></aside><div class="hangar">${CRAFTS.map((c, i) => `<button data-m="${i}">${CRAFT_TEXT[c.id][0]}</button>`).join('')}</div>`, 'pick', leave); draw(); bindFoe();
-  on('[data-back]', leave); on('[data-m]', (b) => { save.craft = +b.dataset.m; store(); show(); draw(); }); on('[data-go]', () => { if (sel.kind === 'cup') { cup = { i: sel.cup, round: 0, pts: Array(FIELD).fill(0), tries: 3 }; go(CUPS[cup.i].tracks[0]); } else { cup = null; go(sel.track); } });
+  screen(`<div class="top">${backBtn()}<h2>${t('pickCraft')}</h2>${sel.kind === 'trial' ? foeSeg(save.ghost[TRACKS[sel.track].id], save.foes[TRACKS[sel.track].id]) : ''}</div><aside><div class="info"></div><button class="cta" data-go data-first>${t('race')}</button></aside><div class="hangar">${CRAFTS.map((c, i) => `<button data-m="${i}">${CRAFT_TEXT[c.id][0]}</button>`).join('')}<button data-col class="${save.fresh.length ? 'new' : ''}"><i class="dot"></i>${t('colors')}</button></div>`, 'pick', leave); draw(); bindFoe();
+  on('[data-back]', leave); on('[data-m]', (b) => { save.craft = +b.dataset.m; store(); stage(); draw(); }); on('[data-col]', () => colors(() => crafts(from))); on('[data-go]', () => { if (sel.kind === 'cup') { cup = { i: sel.cup, round: 0, pts: Array(FIELD).fill(0), tries: 3 }; go(CUPS[cup.i].tracks[0]); } else { cup = null; go(sel.track); } });
 }
 // Browser only: phones get a full screen, landscape race; iPhones must grant tilt.
 const WEB = !window.TramontaneNative, touch = navigator.maxTouchPoints > 0;
@@ -175,18 +191,18 @@ function apply() { setLang(O.lang); $('#turn p').textContent = t('turn'); audio.
 function finish() {
   mode = 'result'; input.playing = false; padEl.hidden = true; hudEl.hidden = true; const P = race.player, id = T.def.id, lap = Math.min(...P.laps), rec = save.rec[id] || {}, isRec = P.done && !race.elim && (!rec.total || P.total < rec.total);
   if (P.laps.length && (!rec.lap || lap < rec.lap)) rec.lap = lap; if (isRec) rec.total = P.total; if (rec.lap) save.rec[id] = rec;
-  const day = sel.kind === 'daily', foe = day ? rival(sel.day.day) : race.mode === 'trial' ? save.foes[id] : null; if (foe && P.done && P.total < foe.total) save.foe = false; const best = day && dayDone(P); if (race.mode === 'trial' && !day && P.done && (!save.ghost[id] || P.total < save.ghost[id].total)) save.ghost[id] = { total: P.total, craft: save.craft, d: ghostRec };
+  const day = sel.kind === 'daily', foe = day ? rival(sel.day.day) : race.mode === 'trial' ? save.foes[id] : null; if (foe && P.done && P.total < foe.total) { save.foe = false; save.beat = 1; } if (race.elim && P.done) save.elimWon = 1; const best = day && dayDone(P); if (race.mode === 'trial' && !day && P.done && (!save.ghost[id] || P.total < save.ghost[id].total)) save.ghost[id] = { total: P.total, craft: save.craft, d: ghostRec };
   store(); const order = race.order; if (cup) order.forEach((c, i) => { if (c.state !== 'dead') cup.pts[c.id] += POINTS[i] || 0; }); if (P.done && P.place <= 3) audio.sfx('finish'); orbit = P.done ? { a: 0.6, d: 12, h: 2.6, shift: 3, fov: 44, spin: 0.25 } : null;
   const name = (c) => (c.id ? PILOTS[c.id] : t('you')), top = order.slice(0, 8); if (!top.includes(P)) top[7] = P;
   const table = race.mode === 'trial' ? `<ul class="laps">${P.laps.map((l, i) => `<li><span>${t('lap')} ${i + 1}</span><b class="${l === lap ? 'good' : ''}">${time(l)}</b></li>`).join('')}</ul>` : `<table>${top.map((c) => `<tr class="${c === P ? 'me' : ''}"><td>${c.rank}</td><td>${esc(name(c))}</td><td>${CRAFT_TEXT[c.spec.id][0]}</td><td>${c.state === 'dead' && !c.cut ? '–' : cup ? '+' + (POINTS[c.rank - 1] || 0) : c.cut ? `${t('lap')} ${c.cut}` : c.done ? time(c.total) : ''}</td></tr>`).join('')}</table>`;
   const failed = !P.done && !P.cut;
   screen(`<h2>${failed ? t('lost') : race.mode === 'trial' ? time(P.total) : `${ord(P.rank)}`}</h2><p class="sub">${day ? daySub(best) : race.elim ? (P.done ? t('lastOne') : P.cut ? `${t('outAt')} ${P.cut}` : '') : isRec ? `<mark>${t('newrec')}</mark>` : rec.total ? `${t('best')} ${time(rec.total)}` : ''}${!day && foe && P.done ? ` &nbsp; ${versus(foe, P)}` : ''}</p>${table}<nav class="row">${cup ? `${failed && cup.tries > 0 ? `<button data-a="n">${t('retry')} (${cup.tries})</button>` : ''}<button class="cta" data-a="s" data-first>${t('cont')}</button>` : `<button class="cta" data-a="n" data-first>${t('retry')}</button>${day ? (mine(sel.day.day) ? `<button data-a="p">${t('sendTime')}</button>` : '') : `${race.mode === 'trial' && save.ghost[id] ? `<button data-a="p">${t('sendTime')}</button>` : ''}<button data-a="t">${t('pickTrack').replace(/ ?[?？]/, '')}</button>`}`}<button data-a="q">${t('quit')}</button></nav>`, 'result', () => menu());
   const undo = () => { if (cup) order.forEach((c, i) => { if (c.state !== 'dead') cup.pts[c.id] -= POINTS[i] || 0; }); again(); };
-  on('[data-a]', (b) => ({ n: undo, p: () => (day ? shareDay(b) : shareGhost(b)), s: standings, q: () => menu(), t: async () => { await menu(); tracks(); } }[b.dataset.a]()));
+  on('[data-a]', (b) => ({ n: undo, p: () => (day ? shareDay(b) : shareGhost(b)), s: standings, q: () => menu(), t: async () => { await menu(); tracks(); } }[b.dataset.a]())); reward();
 }
 function standings() {
   const o = [...cup.pts.keys()].sort((a, b) => cup.pts[b] - cup.pts[a] || a - b), me = o.indexOf(0) + 1, last = cup.round === 3, k = CUPS[cup.i].id; if (last) { const q = k + save.level; if (!save.cups[q] || me < save.cups[q]) save.cups[q] = me; store(); if (me <= 3) audio.sfx('finish'); } const top = o.slice(0, 8); if (!top.includes(0)) top[7] = 0;
-  screen(`<h2>${last ? (me === 1 ? t('champion') : me <= 3 ? t('podium') : t('done')) : t('standings')}</h2><p class="sub">${pick(CUP_NAMES[k])}, ${cup.round + 1}/4</p><table>${top.map((i) => `<tr class="${i ? '' : 'me'}"><td>${o.indexOf(i) + 1}</td><td>${esc(i ? PILOTS[i] : t('you'))}</td><td></td><td>${cup.pts[i]} ${t('pts')}</td></tr>`).join('')}</table><nav class="row">${last ? '' : `<button class="cta" data-a="g" data-first>${t('next')}</button>`}<button data-a="q">${t('quit')}</button></nav>`, 'result', () => menu()); on('[data-a]', (b) => { if (b.dataset.a === 'g') { cup.round++; go(CUPS[cup.i].tracks[cup.round]); } else menu(); });
+  screen(`<h2>${last ? (me === 1 ? t('champion') : me <= 3 ? t('podium') : t('done')) : t('standings')}</h2><p class="sub">${pick(CUP_NAMES[k])}, ${cup.round + 1}/4</p><table>${top.map((i) => `<tr class="${i ? '' : 'me'}"><td>${o.indexOf(i) + 1}</td><td>${esc(i ? PILOTS[i] : t('you'))}</td><td></td><td>${cup.pts[i]} ${t('pts')}</td></tr>`).join('')}</table><nav class="row">${last ? '' : `<button class="cta" data-a="g" data-first>${t('next')}</button>`}<button data-a="q">${t('quit')}</button></nav>`, 'result', () => menu()); on('[data-a]', (b) => { if (b.dataset.a === 'g') { cup.round++; go(CUPS[cup.i].tracks[cup.round]); } else menu(); }); if (last) reward();
 }
 const buzz = (ms) => { if (!O.vib) return; if (window.TramontaneNative) TramontaneNative.vibrate(ms); else navigator.vibrate?.(ms); };
 function events() {
@@ -220,7 +236,7 @@ function navigate(d) {
   const all = [...ui.querySelectorAll('button,input')]; if (!a || !ui.contains(a)) { (ui.querySelector('[data-first]') || all[0])?.focus(); return true; } const r = a.getBoundingClientRect(), cx = r.x + r.width / 2, cy = r.y + r.height / 2; let best = null, bs = 1e9; for (const e of all) { if (e === a) continue; const q = e.getBoundingClientRect(), dx = q.x + q.width / 2 - cx, dy = q.y + q.height / 2 - cy, m = d === 'left' ? -dx : d === 'right' ? dx : d === 'up' ? -dy : dy, o = Math.abs(d === 'left' || d === 'right' ? dy : dx); if (m < 6) continue; const s = m + o * 2.2; if (s < bs) { bs = s; best = e; } } if (best) { best.focus(); best.scrollIntoView({ block: 'nearest' }); audio.sfx('move'); } return true;
 }
 async function boot() {
-  setLang(O.lang); audio = new Audio(O); view = new View($('#gl')); view.setQuality(O.quality); input = new Input(O, padEl); hud = new Hud(hudEl); online = new Online({ screen, on, backBtn, esc, menu, mapPath, pickTrack, pickCup, netRace, leaveRace, toast, chat, watch: () => watch(), canWatch: () => rivals().length > 0, pilot: (i) => PILOTS[i] || PILOTS[1], fanfare: () => audio.sfx('finish'), toLobby: () => { mode = 'lobby'; audio.play('title'); }, get race() { return race; } }); apply(); view.onThunder = () => audio.sfx('thunder');
+  setLang(O.lang); audio = new Audio(O); view = new View($('#gl')); view.setQuality(O.quality); input = new Input(O, padEl); hud = new Hud(hudEl); online = new Online({ screen, on, backBtn, esc, menu, mapPath, colors, pickTrack, pickCup, netRace, leaveRace, toast, chat, watch: () => watch(), canWatch: () => rivals().length > 0, pilot: (i) => PILOTS[i] || PILOTS[1], fanfare: () => audio.sfx('finish'), toLobby: () => { mode = 'lobby'; audio.play('title'); }, get race() { return race; } }); apply(); view.onThunder = () => audio.sfx('thunder');
   input.onNav = navigate; input.onBoost = () => { if (mode === 'race' && !paused && !auto && race.t > 0) race.player.tryBoost(); }; input.onPause = () => { if (mode === 'race' && !paused && !auto) pause(); else backFn?.(); }; input.onCam = () => { if (mode === 'race') { view.camMode = O.camera = (O.camera + 1) % 3; store(); } };
   $('#pz').addEventListener('click', pause); $('#sayb').setAttribute('aria-label', t('say')); $('#sayb').addEventListener('click', () => sayPanel($('#sayp').hidden));
   const say = (v) => { online.say(v); sayPanel(false); }; document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-e]'); if (b) say(+b.dataset.e); }); addEventListener('keydown', (e) => { const m = /^Digit([1-5])$/.exec(e.code); if (m && !e.repeat && online.net && document.activeElement?.type !== 'text') say(m[1] - 1); });
@@ -228,7 +244,7 @@ async function boot() {
   const back = () => { if (mode !== 'off') audio.hold(false); online.wake(); }, away = () => { pause(); audio.hold(true); }; document.addEventListener('visibilitychange', () => (document.hidden ? away() : back())); window.__pause = away; window.__resume = back; window.__back = () => { if (mode === 'race' && !paused && !auto) { pause(); return true; } if (backFn) { audio.sfx('back'); backFn(); return true; } return false; };
   $('#gl').addEventListener('webglcontextlost', (e) => { e.preventDefault(); setTimeout(() => location.reload(), 300); });
   if (document.fonts) await Promise.race([Promise.all([document.fonts.load('800 20px "Saira Condensed"'), document.fonts.load('600 20px "Saira Condensed"')]), new Promise((r) => setTimeout(r, 1500))]);
-  follow(() => busy || ['race', 'load', 'watch'].includes(mode) || !!online.net); window.__game = { get race() { return race; }, get mode() { return mode; }, get online() { return online; }, view, save, input }; await menu(true); requestAnimationFrame(frame);
+  follow(() => busy || ['race', 'load', 'watch'].includes(mode) || !!online.net); window.__game = { get race() { return race; }, get mode() { return mode; }, get online() { return online; }, view, save, input }; await menu(true); reward(); requestAnimationFrame(frame);
   const q = new URLSearchParams(location.search), fd = +q.get('defi'), ft = +q.get('t') / 1000; if (q.has('defi')) { history.replaceState(null, '', location.pathname); if (fd === dayOf() && ft > 20 && ft < 1200) { save.rival = { day: fd, total: ft, name: cleanName(q.get('n')) }; store(); } challenge(); }
   const hash = () => { const s = location.hash.slice(1); if (!s.startsWith('fantome=')) return; history.replaceState(null, '', location.pathname); pending = s; openLink(); }; addEventListener('hashchange', hash); hash();
   window.__link = () => { const s = window.TramontaneNative?.link?.(); if (s) { pending = s; openLink(); } }; window.__link();
