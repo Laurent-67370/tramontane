@@ -33,7 +33,7 @@ export class Photo {
     g.screen(`<img src="${url}" alt="${t('photo')}"><nav><button class="cta" data-keep data-first>${t(IOS && can ? 'keepIos' : 'keepP')}</button>${can && !IOS ? `<button data-send>${t('sendP')}</button>` : ''}<button data-again>${t('redo')}</button><button data-back>${t('back')}</button><p role="status"></p></nav>`, 'photo print', again);
     const say = (k) => { const p = document.querySelector('.print p'); if (p) p.textContent = k ? t(k) : ''; };
     g.on('[data-again]', again); g.on('[data-back]', () => { URL.revokeObjectURL(url); g.close(); });
-    g.on('[data-keep]', async () => { if (!N?.savePhoto) { const r = await keepFile(blob, file, download); return say(r === 'down' ? 'phDown' : ''); } window.__file = (k) => say({ saved: 'phFile', fail: 'phFail' }[k]); const r = N.savePhoto(await b64(blob), file); say({ ok: 'phSaved', fail: 'phFail' }[r]); });
+    g.on('[data-keep]', async () => { if (!N?.savePhoto) { const r = await keepFile(blob, file, download); return say(r === 'down' ? 'phDown' : ''); } window.__file = (k) => say({ photo: 'phSaved', saved: 'phFile', fail: 'phFail' }[k]); const r = N.savePhoto(await b64(blob), file); say({ ok: 'phSaved', fail: 'phFail' }[r]); });
     g.on('[data-send]', async () => { if (N?.sendPhoto) return say(N.sendPhoto(await b64(blob), file) ? '' : 'phFail'); try { await navigator.share({ files: [F2()], title: 'Tramontane' }); } catch { /* cancelled */ } });
   }
 }

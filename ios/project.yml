@@ -1,0 +1,42 @@
+# Xcode project, written by XcodeGen: npm run ios (see README).
+name: Tramontane
+options:
+  bundleIdPrefix: com.tramontane
+  deploymentTarget: { iOS: "16.4" } # first Safari engine with everything the game uses
+  developmentLanguage: fr
+settings:
+  SWIFT_VERSION: "5.0"
+  TARGETED_DEVICE_FAMILY: "1,2"
+targets:
+  Tramontane:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - { path: Jeu, type: folder, buildPhase: resources }
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.tramontane.game
+      ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+      MARKETING_VERSION: "1.0"
+      CURRENT_PROJECT_VERSION: "1"
+      GENERATE_INFOPLIST_FILE: NO
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Tramontane
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [fr, en, ja]
+        CFBundleURLTypes: [{ CFBundleURLName: com.tramontane.game, CFBundleURLSchemes: [tramontane] }]
+        LSApplicationCategoryType: public.app-category.racing-games
+        LSRequiresIPhoneOS: true
+        ITSAppUsesNonExemptEncryption: false
+        NSPhotoLibraryAddUsageDescription: Pour garder vos photos souvenir.
+        NSLocalNetworkUsageDescription: Pour jouer avec les personnes connectées au même Wi-Fi.
+        UIApplicationSceneManifest: { UIApplicationSupportsMultipleScenes: false }
+        UILaunchScreen: { UIColorName: Nuit }
+        UIRequiredDeviceCapabilities: [arm64]
+        UIRequiresFullScreen: true
+        UIStatusBarHidden: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationLandscapeRight, UIInterfaceOrientationLandscapeLeft]
+        GCSupportsControllerUserInteraction: true

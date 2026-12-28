@@ -1,4 +1,4 @@
-import { IOS, canBuzz, installed, keepOffline, offline } from './ui/web.js';
+import { IOS, IOSAPP, canBuzz, installed, keepOffline, offline } from './ui/web.js';
 import { Track } from './sim/track.js'; import { TRACKS, CUPS } from './sim/tracks.js'; import { Race, POINTS, FIELD, ELIM } from './sim/race.js'; import { CRAFTS } from './sim/craft.js'; import { daily, dayOf } from './sim/daily.js';
 import { View } from './view/view.js'; import { Audio } from './audio/audio.js'; import { Input } from './ui/input.js'; import { Hud } from './ui/hud.js'; import { save, store, time } from './ui/save.js'; import { Online, sayBar, shareText } from './ui/online.js'; import { newer, update, follow, SITE } from './ui/update.js'; import { help, askLabel, hush, word } from './ui/help.js'; import { COLORS, has, colorOf, paintOf, earn, swatch, swatches, canFly, winCraft, lock } from './ui/colors.js'; import { Photo } from './ui/photo.js'; import { backup } from './ui/backup.js'; import { Recorder, Finale } from './view/replay.js'; import { ghostLink, readGhost } from './ui/ghost.js'; import { cleanCode, cleanName } from './net/net.js'; import { crewOrder, members } from './sim/crews.js'; import { t, crewName, pick, setLang, craftDesc, ord, LANGS, TRACK_NAMES, CUP_NAMES, CRAFT_TEXT } from './ui/i18n.js';
 
@@ -27,7 +27,7 @@ async function menu(first) {
   online.leave(); auto = false;
   mode = 'menu'; paused = false; cup = null; hudEl.hidden = padEl.hidden = true; input.playing = false; audio.play('title');
   if (first || loaded !== 0 + O.quality) await loadTrack(0); demo(); if (pending && !first) return openLink();
-  screen(`<header><h1>Tramontane</h1><p>${t('tag')} <small>${t('version')} ${__VERSION__}</small><span class="off"></span></p></header><nav>${[['cup', 'cupD'], ['net', 'netD'], ['daily', 'dailyD'], ['free', 'freeD'], ['elim', 'elimD'], ['trial', 'trialD']].map(([k, d], i) => `<button class="big" data-k="${k}" ${i ? '' : 'data-first'}><b>${t(k)}</b><span>${k === 'daily' && mine() ? time(mine().total) : t(d)}</span></button>`).join('')}<div class="row"><button data-k="how">${t('how')}</button><button data-k="options">${t('options')}</button>${canFull() ? `<button data-k="full">${t('full')}</button>` : ''}${IOS ? (installed() ? `<button data-k="paste">${t('paste')}</button>` : `<button data-k="inst">${t('inst')}</button>`) : `<button data-k="exit">${t('exit')}</button>`}</div></nav>`, 'home', IOS ? null : exit); offer(); offLabel();
+  screen(`<header><h1>Tramontane</h1><p>${t('tag')} <small>${t('version')} ${__VERSION__}</small><span class="off"></span></p></header><nav>${[['cup', 'cupD'], ['net', 'netD'], ['daily', 'dailyD'], ['free', 'freeD'], ['elim', 'elimD'], ['trial', 'trialD']].map(([k, d], i) => `<button class="big" data-k="${k}" ${i ? '' : 'data-first'}><b>${t(k)}</b><span>${k === 'daily' && mine() ? time(mine().total) : t(d)}</span></button>`).join('')}<div class="row"><button data-k="how">${t('how')}</button><button data-k="options">${t('options')}</button>${canFull() ? `<button data-k="full">${t('full')}</button>` : ''}${IOS || IOSAPP ? (IOSAPP || installed() ? `<button data-k="paste">${t('paste')}</button>` : `<button data-k="inst">${t('inst')}</button>`) : `<button data-k="exit">${t('exit')}</button>`}</div></nav>`, 'home', IOS || IOSAPP ? null : exit); offer(); offLabel();
   on('[data-k]', (b) => { const k = b.dataset.k; if (k === 'full') { document.fullscreenElement ? document.exitFullscreen() : goFull(); } else if (k === 'options') options(menu); else if (k === 'how') how(); else if (k === 'exit') exit(); else if (k === 'inst') install(); else if (k === 'paste') paste(b); else if (k === 'net') online.entry(); else if (k === 'daily') challenge(); else { sel.kind = k; k === 'cup' ? cups() : tracks(); } });
 }
 function offLabel() { const e = ui.querySelector('.home .off'), s = offline.state; if (e) e.textContent = s === '' ? '' : s === 'game' || s === 'all' ? t('offOk') : `${t('offTunes')} ${s}/${__MUSIC__.names.length}`; }
@@ -37,7 +37,7 @@ function install() {
 }
 // Links open in Safari, never in the installed game: paste them here instead.
 async function paste(b) {
-  let s = ''; try { s = await navigator.clipboard.readText(); } catch { return; } const g = /#(fantome=\S+)/.exec(s), r = /[?&]salon=([^&#\s]+)/.exec(s), code = r && cleanCode(r[1]); if (g) { pending = g[1]; openLink(); } else if (code) online.entry('', code); else b.textContent = t('noLink');
+  let s = ''; try { s = IOSAPP ? TramontaneNative.paste() : await navigator.clipboard.readText(); } catch { return; } const g = /#(fantome=\S+)/.exec(s), r = /[?&]salon=([^&#\s]+)/.exec(s), code = r && cleanCode(r[1]); if (g) { pending = g[1]; openLink(); } else if (code) online.entry('', code); else b.textContent = t('noLink');
 }
 // Leaving: the Android game really closes. A browser only closes windows that the page may close (an installed
 // game, usually); otherwise sound and 3D stop and the player closes the tab.
@@ -181,7 +181,7 @@ const WEB = !window.TramontaneNative, touch = navigator.maxTouchPoints > 0;
 const canFull = () => WEB && document.documentElement.requestFullscreen && !matchMedia('(display-mode:fullscreen)').matches;
 async function goFull() { try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen_lock(); } catch { /* refused: play windowed */ } }
 const screen_lock = () => window.screen.orientation?.lock?.('landscape');
-let tiltOk = false; const askTilt = async (after) => { const f = window.DeviceMotionEvent?.requestPermission; if (O.steer !== 'tilt' || tiltOk || !f) return; try { tiltOk = (await f.call(DeviceMotionEvent)) === 'granted'; if (!tiltOk) { O.steer = 'slide'; store(); after?.(); } } catch { /* asked again at the next touch */ } };
+let tiltOk = false; const askTilt = async (after) => { const f = !IOSAPP && window.DeviceMotionEvent?.requestPermission; if (O.steer !== 'tilt' || tiltOk || !f) return; try { tiltOk = (await f.call(DeviceMotionEvent)) === 'granted'; if (!tiltOk) { O.steer = 'slide'; store(); after?.(); } } catch { /* asked again at the next touch */ } };
 async function go(i) {
   if (busy) return; askTilt(); if (touch && canFull() && !document.fullscreenElement) goFull(); mode = 'load'; ui.hidden = true; hush(); sel.track = i; await loadTrack(i); const id = TRACKS[i].id, day = sel.kind === 'daily', trial = day || sel.kind === 'trial'; ghostRec = []; const foe = day ? rival(sel.day.day) : trial ? save.foes[id] : null; ghostPlay = trial ? ghostFor(day ? mine(sel.day.day) : save.ghost[id], foe) : null; const elim = sel.kind === 'elim';
   const slot = cup && cup.round ? [...cup.pts.keys()].sort((a, b) => cup.pts[b] - cup.pts[a]).indexOf(0) : (elim ? ELIM : FIELD) - 1;
@@ -205,7 +205,7 @@ function options(from, q0 = O.quality) {
     on('[data-back]', leave); on('[data-pr]', () => progress(() => options(from, q0))); on('[data-o]', (e) => { O[e.dataset.o] = R.find((r) => r[0] === e.dataset.o)[1][+e.dataset.i][0]; if (e.dataset.o === 'steer') askTilt(() => ui.querySelector('.opts') && draw()); apply(); draw(`[data-o="${e.dataset.o}"][data-i="${e.dataset.i}"]`); }); ui.querySelectorAll('[data-r]').forEach((e) => e.addEventListener('input', () => { O[e.dataset.r] = +e.value; apply(); })); if (f) ui.querySelector(f)?.focus({ preventScroll: true }); };
   draw();
 }
-function apply() { setLang(O.lang); $('#turn p').textContent = t(IOS ? 'turnIos' : 'turn'); audio.volumes(); view.crt = O.crt ? 1 : 0; view.blurAmt = O.blur ? 1 : 0; view.camMode = O.camera; if (race && mode === 'race' && !auto) race.player.assist = ASSIST[O.assist]; store(); }
+function apply() { setLang(O.lang); $('#turn p').textContent = t(IOS ? 'turnIos' : 'turn'); if (IOSAPP) TramontaneNative.tilt(O.steer === 'tilt'); audio.volumes(); view.crt = O.crt ? 1 : 0; view.blurAmt = O.blur ? 1 : 0; view.camMode = O.camera; if (race && mode === 'race' && !auto) race.player.assist = ASSIST[O.assist]; store(); }
 
 function finish() {
   mode = 'result'; input.playing = false; padEl.hidden = true; hudEl.hidden = true; const P = race.player, id = T.def.id, lap = Math.min(...P.laps), rec = save.rec[id] || {}, isRec = P.done && !race.elim && (!rec.total || P.total < rec.total);

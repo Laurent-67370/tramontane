@@ -7,6 +7,7 @@ const get = (u) => { const c = new AbortController(); setTimeout(() => c.abort()
 let last = -1e9, found = '';
 // Resolves to the newer version, '' if up to date, null without an answer. Asks at most every ten minutes.
 export async function newer() {
+  if (window.TramontaneNative?.ios) return ''; // updated by Apple
   if (performance.now() - last < 6e5) return found; last = performance.now(); const app = !!window.TramontaneNative;
   try {
     let v = cleanVer((await get(`${app ? SITE : ''}version.txt?t=${Date.now()}`)).trim()); if (num(v) <= num(VERSION())) return (found = '');

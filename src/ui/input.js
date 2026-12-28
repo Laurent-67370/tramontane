@@ -1,4 +1,4 @@
-import { IOS } from './web.js';
+import { IOS, IOSAPP } from './web.js';
 // One steering value and two actions, whatever the device.
 export class Input {
   constructor(opt, el) {
@@ -6,7 +6,9 @@ export class Input {
     const keys = { ArrowLeft: 'l', KeyA: 'l', KeyQ: 'l', ArrowRight: 'r', KeyD: 'r', Space: 'drift', ArrowDown: 'drift', KeyS: 'drift' };
     addEventListener('keydown', (e) => { const nav = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.code]; if (!e.repeat || nav) { if (nav && this.onNav(nav)) return e.preventDefault(); } if (e.repeat) return; if (keys[e.code]) this.k[keys[e.code]] = 1; if (['ShiftLeft', 'ShiftRight', 'KeyX', 'ArrowUp'].includes(e.code)) this.onBoost(); if (e.code === 'Escape' || e.code === 'KeyP') this.onPause(); if (e.code === 'KeyC') this.onCam(); if (e.code === 'Space' && this.playing) e.preventDefault(); });
     addEventListener('keyup', (e) => { if (keys[e.code]) this.k[keys[e.code]] = 0; }); addEventListener('blur', () => { this.k = {}; });
-    addEventListener('devicemotion', (e) => { const g = e.accelerationIncludingGravity; if (!g || g.x == null) return; const o = screen.orientation?.angle ?? window.orientation ?? 90, a = (o === 270 || o === -90 ? -1 : 1) * (IOS ? -1 : 1); /* Safari measures gravity the other way round */ this.tilt += (Math.atan2(g.y * a, Math.hypot(g.x, g.z)) - this.tilt) * 0.35; });
+    const lean = (x, y, z, o, k) => { this.tilt += (Math.atan2(y * k * (o === 270 || o === -90 ? -1 : 1), Math.hypot(x, z)) - this.tilt) * 0.35; };
+    addEventListener('devicemotion', (e) => { const g = e.accelerationIncludingGravity; if (g && g.x != null && !IOSAPP) lean(g.x, g.y, g.z, screen.orientation?.angle ?? window.orientation ?? 90, IOS ? -1 : 1); }); // Safari measures gravity the other way round
+    window.__tilt = (x, y, z, o) => lean(x, y, z, o, -1); // iPhone app: same measure as Safari
     // Android forwards controllers itself; browsers are polled.
     window.__pad = (x, y, b) => this.padState(x, y, b); this.build();
   }
@@ -15,7 +17,7 @@ export class Input {
     if (hit(0) || hit(5) || hit(7)) { if (this.playing) this.onBoost(); else if (hit(0)) this.onNav('ok'); } if (hit(1) && !this.playing) this.onNav('back'); if (hit(9)) this.onPause(); if (hit(3)) this.onCam();
     const d = Math.abs(x) > 0.6 ? (x < 0 ? 'left' : 'right') : Math.abs(y) > 0.6 ? (y < 0 ? 'up' : 'down') : ''; if (d && d !== P.dir) this.onNav(d); P.dir = d; P.mask = mask;
   }
-  poll() { if (window.TramontaneNative) return; const g = [...(navigator.getGamepads?.() || [])].find(Boolean); if (!g) return; let m = 0; g.buttons.forEach((b, i) => { if (b.pressed) m |= 1 << i; }); const dx = (m >> 15 & 1) - (m >> 14 & 1), dy = (m >> 13 & 1) - (m >> 12 & 1); this.padState(dx || g.axes[0] || 0, dy || g.axes[1] || 0, m); }
+  poll() { if (window.TramontaneNative && !IOSAPP) return; const g = [...(navigator.getGamepads?.() || [])].find(Boolean); if (!g) return; let m = 0; g.buttons.forEach((b, i) => { if (b.pressed) m |= 1 << i; }); const dx = (m >> 15 & 1) - (m >> 14 & 1), dy = (m >> 13 & 1) - (m >> 12 & 1); this.padState(dx || g.axes[0] || 0, dy || g.axes[1] || 0, m); }
   build() {
     const E = this.el, ids = {}; E.innerHTML = '<div class="zone"></div><div class="stick"><i></i></div><button class="tl" aria-label="left"></button><button class="tr" aria-label="right"></button><button class="tdrift"></button><button class="tboost"></button>'; const q = (s) => E.querySelector(s), zone = q('.zone'), stick = q('.stick'), knob = q('.stick i');
     const set = () => { let s = 0; for (const k in ids) if (ids[k].z) s = ids[k].v; if (this.lb) s -= 1; if (this.rb) s += 1; this.touch.steer = s; };

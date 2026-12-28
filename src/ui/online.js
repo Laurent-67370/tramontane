@@ -43,7 +43,7 @@ export class Online {
   versions() {
     const n = this.net, P = n.room.players, top = P.reduce((a, p) => (num(p.v) > num(a) ? p.v : a), VERSION()), late = P.filter((p) => num(p.v) < num(top)); if (!late.length) return '';
     const mine = late.some((p) => p.id === n.id), names = late.filter((p) => p.id !== n.id).map((p) => `${this.g.esc(p.name)} (${cleanVer(p.v) || t('oldVer')})`).join(', ');
-    return `<div class="err ver" role="status"><b>${t('verDiff')}</b> ${mine ? `${t('verYou')} ${VERSION()}, ${t('verLast')} ${top}. ${t(window.TramontaneNative ? 'verApp' : 'verWeb')}` : `${t('verThem')} ${names}, ${t('verLast')} ${top}.`}${this.strict() ? ` ${t(this.strict())}` : ''}${mine && window.TramontaneNative ? `<button data-reload data-f="reload">${t('updGo')}</button>` : mine && !n.host ? `<button data-reload data-f="reload">${t('reload')}</button>` : ''}</div>`;
+    return `<div class="err ver" role="status"><b>${t('verDiff')}</b> ${mine ? `${t('verYou')} ${VERSION()}, ${t('verLast')} ${top}. ${t(window.TramontaneNative?.ios ? 'verIos' : window.TramontaneNative ? 'verApp' : 'verWeb')}` : `${t('verThem')} ${names}, ${t('verLast')} ${top}.`}${this.strict() ? ` ${t(this.strict())}` : ''}${mine && window.TramontaneNative?.ios ? '' : mine && window.TramontaneNative ? `<button data-reload data-f="reload">${t('updGo')}</button>` : mine && !n.host ? `<button data-reload data-f="reload">${t('reload')}</button>` : ''}</div>`;
   }
   async share(b) {
     const url = `${SITE}?salon=${this.net.code}`, text = `Tramontane, ${t('code')} : ${this.net.code}\n${url}`; return shareText(text, b);

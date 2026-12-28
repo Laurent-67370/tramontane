@@ -1,9 +1,10 @@
 // The game as a web page: iPhone and iPad differences, and playing without a connection.
 const N = navigator, app = () => !!window.TramontaneNative;
 export const IOS = !window.TramontaneNative && (/iPhone|iPad|iPod/.test(N.userAgent) || (/Mac/.test(N.platform) && N.maxTouchPoints > 1));
+export const IOSAPP = !!window.TramontaneNative?.ios; // the iPhone app (ios/)
 export const installed = () => N.standalone === true || matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches && !document.fullscreenElement;
 // Safari reads Ogg only since iOS 18.4: it gets AAC copies.
-export const MUSIC_EXT = !window.TramontaneNative && /^Apple/.test(N.vendor || '') ? ['m4a', 'ogg'] : ['ogg', 'm4a'];
+export const MUSIC_EXT = IOSAPP ? ['m4a'] : !window.TramontaneNative && /^Apple/.test(N.vendor || '') ? ['m4a', 'ogg'] : ['ogg', 'm4a'];
 export const canBuzz = () => app() || !!N.vibrate;
 // state: '' (needs a connection), 'game' (playable offline), a number of saved tunes, 'all'
 export const offline = { state: '', onchange: null };
