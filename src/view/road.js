@@ -9,19 +9,18 @@ function roadTextures(base, wet) {
   const S = 1024, r = rng(11), n = fbm(512, 8, 6, 21), big = fbm(512, 3, 4, 22);
   const col = canvas(S, S, (g) => {
     g.fillStyle = base; g.fillRect(0, 0, S, S);
-    for (let y = 0; y < 4; y++) for (let x = 0; x < 6; x++) { g.fillStyle = `rgba(${r() < 0.5 ? '0,0,0' : '255,255,255'},${r() * 0.05})`; g.fillRect(x * S / 6, y * S / 4, S / 6, S / 4); }
     const im = g.getImageData(0, 0, S, S), d = im.data;
     for (let i = 0; i < S * S; i++) { const x = i % S, y = (i / S) | 0, k = (y >> 1) * 512 + (x >> 1), v = 0.8 + n[k] * 0.28 + big[k] * 0.14 + (r() - 0.5) * 0.09; d[i * 4] *= v; d[i * 4 + 1] *= v; d[i * 4 + 2] *= v; }
     g.putImageData(im, 0, 0);
     for (let i = 0; i < 90; i++) { const x = S * (0.5 + (r() + r() - 1) * 0.42), y = r() * S, l = 80 + r() * 400; const q = g.createLinearGradient(0, y, 0, y + l); q.addColorStop(0, 'rgba(12,13,16,0)'); q.addColorStop(0.5, `rgba(12,13,16,${0.05 + r() * 0.12})`); q.addColorStop(1, 'rgba(12,13,16,0)'); g.fillStyle = q; g.fillRect(x, y, 5 + r() * 16, l); }
-    g.strokeStyle = 'rgba(8,9,12,.55)'; g.lineWidth = 3; for (let y = 0; y < 4; y++) { g.beginPath(); g.moveTo(0, y * S / 4 + 2); g.lineTo(S, y * S / 4 + 2); g.stroke(); }
-    for (const x of [S / 6, S * 5 / 6]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, S); g.stroke(); }
+    // one faint joint every 24 m: enough to feel the speed, too little to read as tiles
+    g.fillStyle = 'rgba(8,9,12,.2)'; g.fillRect(0, 0, S, 3);
     // markings: solid edge lines, wind streaks instead of a centre line
     g.fillStyle = 'rgba(236,240,244,.82)'; g.fillRect(S * 0.045, 0, 9, S); g.fillRect(S * 0.955 - 9, 0, 9, S);
     for (const [x, y, l] of [[0.335, 0.05, 0.42], [0.35, 0.18, 0.2], [0.665, 0.55, 0.42], [0.65, 0.68, 0.2]]) { g.beginPath(); g.moveTo(x * S - 5, y * S); g.lineTo(x * S + 5, y * S); g.lineTo(x * S + 1, (y + l) * S); g.lineTo(x * S - 1, (y + l) * S); g.fill(); }
   });
   const h = new Float32Array(512 * 512);
-  for (let i = 0; i < h.length; i++) { const y = (i / 512) | 0; h[i] = n[i] * 0.5 + r() * 0.12 - ((y % 128) < 2 ? 0.5 : 0); }
+  for (let i = 0; i < h.length; i++) { const y = (i / 512) | 0; h[i] = n[i] * 0.5 + r() * 0.12 - (y < 2 ? 0.15 : 0); }
   const rough = canvas(512, 512, (g) => { const im = g.createImageData(512, 512); for (let i = 0; i < 512 * 512; i++) { const p = Math.max(0, Math.min(1, (big[i] - 0.42) * 6)); const v = wet ? (0.06 + (1 - p) * 0.4 + n[i] * 0.12) : 0.5 + n[i] * 0.4 - p * 0.16; im.data.set([0, v * 255, 0, 255], i * 4); } g.putImageData(im, 0, 0); });
   return { map: tex(col), roughnessMap: tex(rough, { linear: true }), normalMap: normalMap(h, 512, wet ? 0.8 : 1.6) };
 }
