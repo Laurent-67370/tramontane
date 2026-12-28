@@ -17,7 +17,7 @@ export class Track {
   constructor(def) {
     this.def = def;
     const y0 = Math.min(...def.points.map((q) => q[2]));
-    const P = def.points.map(([x, z, y]) => [x * 100, y0 + (y - y0) * 1.9, z * 100]), n = P.length;
+    const P = (def.rev ? [def.points[0], ...def.points.slice(1).reverse()] : def.points).map(([x, z, y]) => [x * 100, y0 + (y - y0) * 1.9, z * 100]), n = P.length;
     const raw = [];
     for (let i = 0; i < n; i++) for (let k = 0; k < 60; k++) {
       raw.push(catmull(P[(i + n - 1) % n], P[i], P[(i + 1) % n], P[(i + 2) % n], k / 60));
@@ -58,7 +58,9 @@ export class Track {
     const range = (at, len, fn) => { const i0 = Math.round(frac(at)), c = Math.round(len / this.ds); for (let j = 0; j <= c; j++) fn((i0 + j) % N, j / c); };
     const hw = def.half || 17; this.half.fill(hw);
     this.pads = []; this.ramps = [];
-    for (const e of def.features || []) {
+    // The other way round, a stretch begins where it used to end, and left becomes right. A roll keeps its sign.
+    this.features = (def.features || []).map((e) => (def.rev ? { ...e, at: 1 - e.at - (e.len || 0) / this.length, x: -(e.x || 0), side: -(e.side || 1) } : e));
+    for (const e of this.features) {
       if (e.type === 'narrow') range(e.at, e.len, (i, q) => { this.half[i] = hw - (hw - e.half) * smooth(0, 0.2, q) * smooth(1, 0.8, q); });
       if (e.type === 'roll') range(e.at, e.len, (i, q) => { this.roll[i] = (e.dir || 1) * 2 * Math.PI * smooth(0, 1, q); });
       if (e.type === 'gap') { range(e.at, e.len, (i) => { this.gap[i] = 1; }); this.ramps.push({ s: frac(e.at) * this.ds - 14 }); }

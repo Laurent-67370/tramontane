@@ -1,8 +1,8 @@
-import { TRACKS } from './tracks.js'; import { rng } from './race.js';
+import { ONEWAY } from './tracks.js'; import { rng } from './race.js';
 // Daily challenge: circuit and machine follow from the date alone, so everybody gets the same without a server.
 // Rotation: twelve circuits until day 20819, all sixteen from 2 January 2027. A new cup must open a new
 // period on a future day, so that nobody's challenge changes under way.
-const SINCE = 20820; if (TRACKS.length !== 16) throw Error('daily: new circuits need a new period');
+const SINCE = 20820; if (ONEWAY !== 16) throw Error('daily: new circuits need a new period');
 const order = (b, N) => { const r = rng(b * 7919 + 13), l = [...Array(N).keys()]; for (let i = N - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
 export const dayOf = (d = new Date()) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5; // the player's own calendar
 // Every circuit comes once per round, never twice in a row.

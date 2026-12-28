@@ -6,7 +6,7 @@ Jeu de course antigravité en 3D, pour Android et navigateur, seul ou jusqu'à 8
 
 ![Quatre circuits : calanque, ville de nuit, forêt d'automne et banquise](docs/apercu.jpg)
 
-- **16 circuits** dans 8 univers, avec tremplins, vrilles et bords ouverts
+- **16 circuits** dans 8 univers, avec tremplins, vrilles et bords ouverts, à courir dans les deux sens
 - **5 aérolames** au caractère différent, dont une à débloquer
 - **20 machines** en piste et 3 niveaux : Mousse, Skipper, Cap-hornier
 - **Gabian**, le goéland du port, explique les niveaux, les modes et les mots du bord
@@ -49,6 +49,7 @@ Si l'image saccade, passez « Qualité d'image » sur « Légère » dans les op
 - **Championnat :** une coupe de 4 manches contre 19 pilotes.
 - **Course libre :** 3 tours sur le circuit de votre choix.
 - **Élimination :** 6 pilotes, 5 tours. À la fin de chaque tour, la dernière machine sort ; il n'en reste qu'une à l'arrivée. Une machine détruite compte comme la sortie du tour.
+- **À l'envers :** le bouton du même nom, au choix du circuit ou de la coupe, inverse le sens de la course, seul ou en ligne. Chaque sens a ses propres records. Une coupe gagnée à l'envers compte aussi pour les couleurs et pour Alizé. En ligne, tous les joueurs doivent avoir la même version. Le Défi du jour reste dans le sens normal.
 - **Contre-la-montre :** seul contre votre fantôme, ou contre celui d'un ami.
 - **Défi du jour :** chaque jour, un circuit et une machine imposés, les mêmes pour tout le monde. Essais illimités contre votre meilleur fantôme du jour ; le jeu compte aussi les jours de suite. **Partager** envoie votre course avec un lien valable le jour même.
 - **Fantôme à partager :** après un contre-la-montre ou un défi, **Partager** crée un lien qui contient votre meilleure course. Votre ami court contre votre machine, dans le navigateur ou dans l'APK (**Ouvrir dans l'application**, à partir de la 1.21). Rien n'est envoyé à un serveur : la course est dans le lien.
@@ -155,7 +156,7 @@ Il faut Node.js 22 et, pour l'APK, Java 17 et le SDK Android. Gardez l'historiqu
 ```bash
 npm ci && npm run build        # crée dist/
 npx http-server dist           # jouer dans un navigateur
-npm test                       # tous les circuits en pilotage automatique
+npm test                       # tous les circuits en pilotage automatique, dans les deux sens
 cd android && ./gradlew assembleRelease
 ```
 
@@ -180,6 +181,7 @@ node tools/duel.mjs shots            # messages, écarts et spectateur
 node tools/duo.mjs shots             # salon Duel, limité à deux
 node tools/elim.mjs shots            # mode Élimination, seul et en ligne
 node tools/team.mjs shots            # course par équipes (ou : shots cup)
+node tools/reverse.mjs shots         # circuits à l'envers (ou : shots solo, shots net)
 node tools/craft.mjs shots           # aérolame à débloquer (ou : shots solo, shots net)
 node tools/history.mjs shots         # historique et couleurs en ligne (ou : shots cup)
 node tools/finish.mjs shots          # ralenti, photo et sauvegarde

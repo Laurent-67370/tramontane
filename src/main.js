@@ -7,7 +7,9 @@ let view, audio, input, hud, T, race, mode = 'menu', loaded = null, cup = null, 
 const lens = TRACKS.map(() => 0);
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const paths = {}; function mapPath(i) { if (paths[i]) return paths[i]; const k = new Track(TRACKS[i]); lens[i] = k.length; let d = '', a = 1e9, b = -1e9, c = 1e9, e = -1e9; for (let j = 0; j < k.n; j += 4) { const x = k.p[j * 3] | 0, z = k.p[j * 3 + 2] | 0; a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, z); e = Math.max(e, z); d += (j ? 'L' : 'M') + x + ' ' + z; } return (paths[i] = `<svg viewBox="${a - 120} ${c - 120} ${b - a + 240} ${e - c + 240}"><path d="${d}Z"/><circle cx="${k.p[0] | 0}" cy="${k.p[2] | 0}" r="70"/></svg>`); }
+// which way the circuit runs, just after the start
+const arrow = (k, z) => { const i = Math.round(z * 0.15 / k.ds) * 3, at = (a, b) => `${(k.p[i] + (k.t[i] * a - k.t[i + 2] * b) * z) | 0} ${(k.p[i + 2] + (k.t[i + 2] * a + k.t[i] * b) * z) | 0}`; return `<polygon points="${at(0.13, 0)} ${at(-0.06, 0.1)} ${at(-0.06, -0.1)}"/>`; };
+const paths = {}; function mapPath(i) { if (paths[i]) return paths[i]; const k = new Track(TRACKS[i]); lens[i] = k.length; let d = '', a = 1e9, b = -1e9, c = 1e9, e = -1e9; for (let j = 0; j < k.n; j += 4) { const x = k.p[j * 3] | 0, z = k.p[j * 3 + 2] | 0; a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, z); e = Math.max(e, z); d += (j ? 'L' : 'M') + x + ' ' + z; } return (paths[i] = `<svg viewBox="${a - 120} ${c - 120} ${b - a + 240} ${e - c + 240}"><path d="${d}Z"/><circle cx="${k.p[0] | 0}" cy="${k.p[2] | 0}" r="70"/>${arrow(k, Math.max(b - a, e - c))}</svg>`); }
 
 function screen(html, cls = '', back = null) { hush(); if ($('#gain').className === 'low') $('#gain').hidden = true; ui.className = cls; ui.innerHTML = html; backFn = back; ui.hidden = false; const f = ui.querySelector('[data-first]') || ui.querySelector('button'); if (f && !matchMedia('(pointer:coarse)').matches) f.focus({ preventScroll: true }); ui.scrollTop = 0; }
 const on = (sel, fn) => ui.querySelectorAll(sel).forEach((b) => b.addEventListener('click', () => { audio.start(); audio.sfx(b.dataset.back != null ? 'back' : 'ok'); fn(b); }));
@@ -48,22 +50,26 @@ const bindLevels = (redo) => {
   on('[data-l]', (b) => { save.level = +b.dataset.l; store(); redo(); ui.querySelector(`[data-l="${save.level}"]`)?.focus({ preventScroll: true }); word(save.level); }); on('[data-q]', () => how('lev', redo));
   if (!save.met) { save.met = 1; store(); word('hello'); } // Gabian says hello once
 };
+// Every circuit and cup, one way or the other: the lists show one half at a time.
+let rev = false; const fwd = (id) => id.replace(/-r$/, ''), way = (l) => { const n = l.length / 2, a = rev ? n : 0; return l.slice(a, a + n).map((q, k) => [q, a + k, fwd(q.id)]); };
+const revBtn = () => `<button class="rev" data-rev aria-pressed="${rev}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 3 8l4 4M3 8h12a5 5 0 0 1 0 11H8"/></svg>${t('rev')}</button>`;
+const bindRev = (redo) => on('[data-rev]', () => { rev = !rev; redo(); ui.querySelector('[data-rev]')?.focus({ preventScroll: true }); });
 function pickCup(done) {
-  screen(`<div class="top">${backBtn()}<h2>${t('pickCup')}</h2></div><div class="cups">${CUPS.map((c, i) => `<button class="cup" data-c="${i}" ${i ? '' : 'data-first'}><b>${pick(CUP_NAMES[c.id])}</b><div>${c.tracks.map((q) => `<figure>${mapPath(q)}<figcaption>${pick(TRACK_NAMES[TRACKS[q].id])}</figcaption></figure>`).join('')}</div></button>`).join('')}</div>`, 'sheet', () => done(null));
-  on('[data-back]', () => done(null)); on('[data-c]', (b) => done(+b.dataset.c));
+  screen(`<div class="top">${backBtn()}<h2>${t('pickCup')}</h2>${revBtn()}</div><div class="cups">${way(CUPS).map(([c, i, id], k) => `<button class="cup" data-c="${i}" ${k ? '' : 'data-first'}><b>${pick(CUP_NAMES[id])}</b><div>${c.tracks.map((q) => `<figure>${mapPath(q)}<figcaption>${pick(TRACK_NAMES[fwd(TRACKS[q].id)])}</figcaption></figure>`).join('')}</div></button>`).join('')}</div>`, 'sheet', () => done(null));
+  on('[data-back]', () => done(null)); on('[data-c]', (b) => done(+b.dataset.c)); bindRev(() => pickCup(done));
 }
 function cups() {
-  screen(`<div class="top">${backBtn()}<h2>${t('pickCup')}</h2>${levels()}</div><div class="cups">${CUPS.map((c, i) => `<button class="cup" data-c="${i}" ${i ? '' : 'data-first'}><b>${pick(CUP_NAMES[c.id])}</b><div>${c.tracks.map((q) => `<figure>${mapPath(q)}<figcaption>${pick(TRACK_NAMES[TRACKS[q].id])}</figcaption></figure>`).join('')}</div><span>${save.cups[c.id + save.level] ? `${t('best')} : ${ord(save.cups[c.id + save.level])}` : '&nbsp;'}</span></button>`).join('')}</div>`, 'sheet', menu);
-  on('[data-back]', () => menu()); on('[data-c]', (b) => { sel.cup = +b.dataset.c; crafts(cups); }); bindLevels(cups);
+  screen(`<div class="top">${backBtn()}<h2>${t('pickCup')}</h2>${revBtn()}${levels()}</div><div class="cups">${way(CUPS).map(([c, i, id], k) => `<button class="cup" data-c="${i}" ${k ? '' : 'data-first'}><b>${pick(CUP_NAMES[id])}</b><div>${c.tracks.map((q) => `<figure>${mapPath(q)}<figcaption>${pick(TRACK_NAMES[fwd(TRACKS[q].id)])}</figcaption></figure>`).join('')}</div><span>${save.cups[c.id + save.level] ? `${t('best')} : ${ord(save.cups[c.id + save.level])}` : '&nbsp;'}</span></button>`).join('')}</div>`, 'sheet', menu);
+  on('[data-back]', () => menu()); on('[data-c]', (b) => { sel.cup = +b.dataset.c; crafts(cups); }); bindLevels(cups); bindRev(cups);
 }
 function tracks() {
   const trial = sel.kind === 'trial';
-  screen(`<div class="top">${backBtn()}<h2>${t('pickTrack')}</h2>${trial ? '' : levels()}</div><div class="tracks">${TRACKS.map((q, i) => { const r = save.rec[q.id]; return `<button data-t="${i}" class="tk ${q.biome} ${q.mood}" ${i ? '' : 'data-first'}>${mapPath(i)}<b>${pick(TRACK_NAMES[q.id])}</b><span>${r ? time(trial ? r.total : r.lap) : (lens[i] / 1000).toFixed(1) + ' km'}</span></button>`; }).join('')}</div>`, 'sheet', menu);
-  on('[data-back]', () => menu()); on('[data-t]', (b) => { sel.track = +b.dataset.t; crafts(tracks); }); if (!trial) bindLevels(tracks);
+  screen(`<div class="top">${backBtn()}<h2>${t('pickTrack')}</h2>${revBtn()}${trial ? '' : levels()}</div><div class="tracks">${way(TRACKS).map(([q, i, id], k) => { const r = save.rec[q.id]; return `<button data-t="${i}" class="tk ${q.biome} ${q.mood}" ${k ? '' : 'data-first'}>${mapPath(i)}<b>${pick(TRACK_NAMES[id])}</b><span>${r ? time(trial ? r.total : r.lap) : (lens[i] / 1000).toFixed(1) + ' km'}</span></button>`; }).join('')}</div>`, 'sheet', menu);
+  on('[data-back]', () => menu()); on('[data-t]', (b) => { sel.track = +b.dataset.t; crafts(tracks); }); if (!trial) bindLevels(tracks); bindRev(tracks);
 }
 function pickTrack(done) {
-  screen(`<div class="top">${backBtn()}<h2>${t('pickTrack')}</h2></div><div class="tracks">${TRACKS.map((q, i) => `<button data-t="${i}" class="tk ${q.biome} ${q.mood}" ${i ? '' : 'data-first'}>${mapPath(i)}<b>${pick(TRACK_NAMES[q.id])}</b><span>${(lens[i] / 1000).toFixed(1)} km</span></button>`).join('')}</div>`, 'sheet', () => done(null));
-  on('[data-back]', () => done(null)); on('[data-t]', (b) => done(+b.dataset.t));
+  screen(`<div class="top">${backBtn()}<h2>${t('pickTrack')}</h2>${revBtn()}</div><div class="tracks">${way(TRACKS).map(([q, i, id], k) => `<button data-t="${i}" class="tk ${q.biome} ${q.mood}" ${k ? '' : 'data-first'}>${mapPath(i)}<b>${pick(TRACK_NAMES[id])}</b><span>${(lens[i] / 1000).toFixed(1)} km</span></button>`).join('')}</div>`, 'sheet', () => done(null));
+  on('[data-back]', () => done(null)); on('[data-t]', (b) => done(+b.dataset.t)); bindRev(() => pickTrack(done));
 }
 // Online race: same loading as solo, then everybody waits for the shared clock.
 async function netRace(cfg, me, host) {

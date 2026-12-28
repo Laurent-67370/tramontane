@@ -8,7 +8,7 @@ const roll = (at, len = 420, dir = 1) => ({ type: 'roll', at, len, dir });
 const narrow = (at, len, half = 11) => ({ type: 'narrow', at, len, half });
 const rough = (at, len, side) => ({ type: 'rough', at, len, side });
 
-export const TRACKS = [
+const BASE = [
   { id: 'azur', biome: 'calanque', mood: 'matin', half: 19, points: [[0, 0, 16], [0, -5, 14], [1, -9, 18], [5, -11, 26], [9, -9, 34], [10, -5, 30], [13, -2, 22], [14, 3, 18], [11, 7, 20], [6, 7, 26], [2, 5, 20]],
     features: [repair(0.015), pad(0.12, 0.4), pad(0.33, -0.4), pad(0.56), pad(0.8, -0.3), open(0.5, 160)] },
   { id: 'ocre', biome: 'canyon', mood: 'couchant', half: 18, points: [[0, 0, 20], [-1, -6, 22], [-5, -9, 40], [-9, -7, 58], [-10, -2, 46], [-14, 1, 30], [-14, 6, 26], [-9, 8, 34], [-6, 5, 44], [-3, 7, 34], [0.5, 5, 24]],
@@ -45,9 +45,14 @@ export const TRACKS = [
   { id: 'caldeira', biome: 'volcan', mood: 'nuit', half: 15, points: [[0, 0, 40], [0, -7, 44], [-4, -11, 64], [-2, -16, 86], [-7, -19, 104], [-12, -17, 118], [-12, -11, 106], [-17, -8, 92], [-22, -10, 78], [-25, -5, 64], [-22, 0, 54], [-17, -1, 66], [-13, 4, 74], [-8, 3, 58], [-4, 6, 44]],
     features: [repair(0.012), pad(0.05), gap(0.13), narrow(0.2, 220, 10), pad(0.29, 0.4), roll(0.36, 380), open(0.45, 180), pad(0.52, -0.4), gap(0.6), rough(0.67, 180, 1), roll(0.75, 380, -1), gap(0.85), pad(0.95)] },
 ];
-export const CUPS = [
+// Each circuit also runs the other way round: number + 16, id + '-r'. Same land, same scenery, own records.
+// Numbers travel between players: a new circuit must not move these.
+export const ONEWAY = BASE.length;
+export const TRACKS = [...BASE, ...BASE.map((d) => ({ ...d, id: d.id + '-r', rev: true }))];
+const CUPS4 = [
   { id: 'brise', tracks: [0, 1, 2, 3] },
   { id: 'rafale', tracks: [4, 5, 6, 7] },
   { id: 'tempete', tracks: [8, 9, 10, 11] },
   { id: 'ouragan', tracks: [12, 13, 14, 15] },
 ];
+export const CUPS = [...CUPS4, ...CUPS4.map((c) => ({ id: c.id + '-r', tracks: c.tracks.map((i) => i + ONEWAY) }))];

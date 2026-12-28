@@ -1,8 +1,8 @@
-import { TRACKS, CUPS } from '../sim/tracks.js'; import { save, store } from './save.js'; import { CUP_NAMES } from './i18n.js'; import { PLAYER_LIVERY } from '../view/crafts3d.js';
+import { TRACKS, CUPS, ONEWAY } from '../sim/tracks.js'; import { save, store } from './save.js'; import { CUP_NAMES } from './i18n.js'; import { PLAYER_LIVERY } from '../view/crafts3d.js';
 // Colours to win. The number of a colour travels between players: add new ones at the end, never reorder.
 // need(s) gives [done so far, target]. paint: [main, accent, metal 0-1, shift towards the accent at grazing angles 0-1].
-const place = (s, c, l) => s.cups[c + l] || 99, won = (s, c) => [0, 1, 2].some((l) => place(s, c, l) === 1), ids = CUPS.map((c) => c.id), yes = (b) => [b ? 1 : 0, 1], days = (n) => (s) => [Math.max(s.streak?.n || 0, s.bestStreak || 0), n];
-const timed = (s) => TRACKS.filter((t) => s.rec[t.id]?.total).length, cup = (id) => { const [f, e, j] = CUP_NAMES[id]; return [`Gagnez la ${f}.`, `Win the ${e}.`, `${j}で優勝する。`]; };
+const place = (s, c, l) => Math.min(s.cups[c + l] || 99, s.cups[`${c}-r${l}`] || 99), won = (s, c) => [0, 1, 2].some((l) => place(s, c, l) === 1), ids = CUPS.slice(0, CUPS.length / 2).map((c) => c.id), yes = (b) => [b ? 1 : 0, 1], days = (n) => (s) => [Math.max(s.streak?.n || 0, s.bestStreak || 0), n];
+const timed = (s) => TRACKS.slice(0, ONEWAY).filter((t) => s.rec[t.id]?.total || s.rec[t.id + '-r']?.total).length, cup = (id) => { const [f, e, j] = CUP_NAMES[id]; return [`Gagnez la ${f}.`, `Win the ${e}.`, `${j}で優勝する。`]; };
 export const COLORS = [
   { name: ['Origine', 'Original', 'オリジナル'], how: ['La couleur de départ de cette aérolame.', 'The first colour of this windblade.', 'この機体の最初の色。'], need: () => [1, 1] },
   { name: ['Écume', 'Foam', '泡'], paint: ['#d9f5ec', '#12907c'], how: ['Montez sur le podium d’une coupe.', 'Finish a cup on the podium.', 'カップで表彰台に上がる。'], need: (s) => yes(ids.some((c) => [0, 1, 2].some((l) => place(s, c, l) <= 3))) },
