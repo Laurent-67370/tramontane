@@ -18,11 +18,11 @@ export async function newer() {
 export function update(code = '') { if (window.TramontaneNative) TramontaneNative.update?.(); else location.replace(`${location.pathname}?${code ? `salon=${code}&` : ''}maj=${Date.now()}`); }
 // The app reports each step here. The game closes to be replaced, so never during a race.
 export function follow(playing) {
-  const box = document.querySelector('#upd'); let wait = 0, hide = 0; const show = (s, p, again) => { clearTimeout(hide); box.hidden = false; box.innerHTML = `<p>${s}</p>${p == null ? '' : `<i style="transform:scaleX(${p / 100})"></i>`}${again ? `<div class="row"><button data-again>${t('updRetry')}</button><button data-browse>${t('updBrowse')}</button></div>` : ''}`; };
-  window.__update = (what, p) => {
+  const box = document.querySelector('#upd'); let wait = 0, hide = 0; const safe = (s) => String(s || '').replace(/[&<>]/g, ' '), show = (s, p, again, why) => { clearTimeout(hide); box.hidden = false; box.innerHTML = `<p>${s}</p>${p == null ? '' : `<i style="transform:scaleX(${p / 100})"></i>`}${why ? `<small>${safe(why)}</small>` : ''}${again ? `<div class="row"><button ${again === 2 ? `data-open>${t('updInstall')}` : `data-again>${t('updRetry')}`}</button><button data-browse>${t('updBrowse')}</button></div>` : ''}`; };
+  window.__update = (what, p, why) => {
     clearInterval(wait); if (what === 'down') show(`${t('updDown')} ${p} %`, p); else if (what === 'allow') show(t('updAllow')); else if (what === 'confirm') show(t('updConfirm'));
     else if (what === 'ready') { const go = () => { if (playing()) { box.hidden = true; return; } clearInterval(wait); show(t('updClose'), 100); setTimeout(() => (playing() ? window.__update('ready', 100) : TramontaneNative.install()), 2500); }; wait = setInterval(go, 1000); go(); }
-    else { show(t({ refused: 'updRefused', cancel: 'updCancel' }[what] || 'updFail'), null, true); hide = setTimeout(() => { box.hidden = true; }, 20000); }
+    else { show(t({ refused: 'updRefused', cancel: 'updCancel' }[what] || 'updFail'), null, p ? 2 : 1, why); hide = setTimeout(() => { box.hidden = true; }, 60000); }
   };
-  box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; box.hidden = true; if (b.dataset.browse != null) TramontaneNative.browse?.(); else TramontaneNative.update?.(); });
+  box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; box.hidden = true; if (b.dataset.browse != null) TramontaneNative.browse?.(); else if (b.dataset.open != null) TramontaneNative.openUpdate(); else TramontaneNative.update?.(); });
 }

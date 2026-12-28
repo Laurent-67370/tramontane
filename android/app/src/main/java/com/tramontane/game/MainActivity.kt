@@ -26,6 +26,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
+import org.json.JSONObject
 import java.net.Inet4Address
 import java.net.NetworkInterface
 
@@ -78,7 +79,7 @@ class MainActivity : Activity() {
             addJavascriptInterface(Bridge(), "TramontaneNative")
             loadUrl("https://appassets.androidplatform.net/assets/game/index.html")
         }
-        updater = Updater(this) { what, percent -> runOnUiThread { js("window.__update && __update('$what',$percent)") } }
+        updater = Updater(this) { what, n, why -> runOnUiThread { js("window.__update && __update('$what',$n,${JSONObject.quote(why)})") } }
         setContentView(web)
         web.requestFocus()
         hideBars()
@@ -199,6 +200,9 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun install() = runOnUiThread { updater.install() }
+
+        @JavascriptInterface
+        fun openUpdate() = runOnUiThread { updater.open() }
 
         // Fallback: downloads the latest APK in the browser. Not left to other apps, which may
         // claim github.com links and only show the page.
