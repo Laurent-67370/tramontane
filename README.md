@@ -39,6 +39,14 @@ L'accélération est automatique.
 
 Si l'image saccade, passez « Qualité d'image » sur « Légère » dans les options.
 
+## Modes de jeu
+
+- **Championnat :** une coupe de 4 manches contre 19 pilotes.
+- **Course libre :** 3 tours sur le circuit de votre choix.
+- **Élimination :** 6 pilotes, 5 tours. À la fin de chaque tour, la dernière machine sort ; il n'en reste qu'une à l'arrivée. Une machine détruite compte comme la sortie du tour.
+- **Contre-la-montre :** seul contre votre fantôme.
+- **En ligne :** jusqu'à 8 joueurs.
+
 ## Circuits et machines
 
 | Coupe | Manche 1 | Manche 2 | Manche 3 | Manche 4 |
@@ -71,6 +79,8 @@ Si l'image saccade, passez « Qualité d'image » sur « Légère » dans les op
 **Championnat :** 4 manches, avec le classement général après chacune et un podium à la fin. Les pilotes virtuels marquent aussi des points. Chacun peut changer de machine entre deux manches en repassant par le salon.
 
 **Revanche :** les invités la demandent, l'hôte la lance d'un geste, en course simple comme en championnat.
+
+**Élimination :** le même mode qu'en solo, à choisir dans le salon. L'hôte arbitre les sorties. Tous les joueurs doivent avoir la même version.
 
 **Versions :** tout le monde doit avoir la même. Le numéro s'affiche sous le titre du menu, et le salon signale qui doit mettre à jour (à partir de la 1.11).
 
@@ -114,6 +124,7 @@ node tools/online.mjs shots          # salon et courses à plusieurs
 node tools/cup.mjs shots             # championnat complet (ou : shots single)
 node tools/duel.mjs shots            # messages, écarts et spectateur
 node tools/duo.mjs shots             # salon Duel, limité à deux
+node tools/elim.mjs shots            # mode Élimination, seul et en ligne
 node tools/version.mjs shots         # avertissement de version dans le salon
 node tools/update.mjs shots          # mise à jour proposée au menu, puis ses étapes
 node tools/screens.mjs shots         # mise en page sur 13 tailles d'écran

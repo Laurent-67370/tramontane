@@ -1,5 +1,5 @@
 import { Craft, CRAFTS, drive } from './craft.js';
-export const FIELD = 20;
+export const FIELD = 20, ELIM = 6; // pilots in a normal race, in an elimination race
 export const POINTS = [25, 20, 16, 13, 11, 9, 7, 6, 5, 4, 3, 2, 1];
 export const STEP = 1 / 120;
 export const rng = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -11,7 +11,7 @@ export class Race {
   constructor(track, o = {}) {
     this.track = track; this.mode = o.mode || 'race'; this.laps = o.laps || 3; this.level = o.level ?? 0;
     this.rnd = rng(o.seed || 7); this.t = -3.6; this.acc = 0; this.over = false; this.finishers = 0;
-    this.crafts = []; if (o.net) { this.setupNet(o); return; }
+    this.crafts = []; this.elim = !!o.elim; if (o.net) { this.setupNet(o); if (this.elim) this.setupElim(o.net.host); return; }
     const n = this.mode === 'trial' ? 1 : (o.field || FIELD), slot = this.mode === 'trial' ? 0 : (o.grid ?? n - 1);
     const lv = LEVELS[this.level];
     const order = [...Array(n - 1).keys()];
@@ -25,7 +25,25 @@ export class Race {
       } else c.assist = o.assist ?? 0.55;
       this.crafts.push(c); if (me) this.player = c;
     }
-    this.rankAll();
+    if (this.elim) this.setupElim(true); this.rankAll();
+  }
+  // Elimination: the last one through at the end of each lap is out, until one is
+  // left. Few pilots: three laps at least, the first ones without anybody leaving.
+  // Online the host alone decides (`judge`) and sends `outs`: [id, place, lap, total].
+  setupElim(judge) { const n = this.crafts.length; this.judge = judge; this.laps = Math.max(3, n - 1); this.free = this.laps - (n - 1); this.cutLap = this.free + 1; this.outs = []; }
+  get alive() { return this.crafts.filter((c) => c.state !== 'dead' && !c.done); }
+  // How many may stay after the lap being judged.
+  get keep() { return this.crafts.length - (this.cutLap - this.free); }
+  get risk() { const P = this.player, n = this.alive.length; return this.elim && this.t > 4 && P.state !== 'dead' && !P.done && n > this.keep && P.rank === n && P.lap + 1 >= this.cutLap; }
+  mark([id, place, lap, total]) {
+    const c = this.crafts.find((q) => q.id === id); if (!c || c.place) return; c.place = place; this.outs.push([id, place, lap, total]);
+    if (total) { c.done = true; c.total = total; c.emit('finish', place); } else if (lap) { c.cut = lap; c.state = 'dead'; c.timer = 0; c.boost = c.pad = 0; c.emit('cut', place); }
+    if (!this.judge && lap >= this.cutLap) this.cutLap = lap + 1;
+  }
+  referee() {
+    const by = (a, b) => b.progress - a.progress; let l = this.alive.sort(by); const lost = this.crafts.filter((c) => c.state === 'dead' && !c.place).sort(by); lost.forEach((c, i) => this.mark([c.id, l.length + 1 + i, 0, 0]));
+    if (l.length > 1 && l.filter((c) => c.lap >= this.cutLap).length >= Math.min(this.keep, l.length)) { const k = Math.max(1, this.keep); for (let i = l.length - 1; i >= k; i--) this.mark([l[i].id, i + 1, this.cutLap, 0]); l = l.slice(0, k); this.cutLap++; }
+    if (l.length === 1 && !l[0].place) this.mark([l[0].id, 1, 0, this.t]);
   }
   // Online: everyone owns their machine, the host also owns the bots. Remote
   // machines (`net`) follow dated states; without news they drive themselves.
@@ -63,7 +81,7 @@ export class Race {
     const P = this.player, L = this.track.length;
     if (this.online) { let s = 0, n = 0; for (const c of this.crafts) if (c.human) { s += c.progress; n++; } this.pace = s / n; } else this.pace = P.progress;
     for (const c of this.crafts) {
-      if (c.net && c.nt && this.t - c.nt[1] < 1.5) { this.follow(c, dt); continue; }
+      if (c.net && c.nt && !c.cut && this.t - c.nt[1] < 1.5) { this.follow(c, dt); continue; }
       let inp;
       if (c.ai || c.done || !input) {
         const a = c.ai || c.spare || (c.ai = { lane: 0, skill: 0.5, want: c.x, wait: 99, rnd: this.rnd });
@@ -77,10 +95,10 @@ export class Race {
       const lap = c.step(dt, inp);
       if (lap && !c.done) {
         if (c.lap > 0) { const lt = this.t - c.time; c.laps.push(lt); c.time = this.t; c.gain(0.5); c.emit('lap', lt); if (c.lap === this.laps - 1) c.emit('last'); }
-        if (c.lap >= this.laps) { c.done = true; c.total = this.t; c.place = ++this.finishers; c.emit('finish', c.place); }
+        if (c.lap >= this.laps && !this.elim) { c.done = true; c.total = this.t; c.place = ++this.finishers; c.emit('finish', c.place); }
       }
     }
-    this.draft(dt); this.collide(); if (this.online) this.crafts.filter((c) => c.done).sort((a, b) => a.total - b.total).forEach((c, i) => { c.place = i + 1; }); this.rankAll();
+    this.draft(dt); this.collide(); if (this.elim) { if (this.judge) this.referee(); } else if (this.online) this.crafts.filter((c) => c.done).sort((a, b) => a.total - b.total).forEach((c, i) => { c.place = i + 1; }); this.rankAll();
     if (!this.over && (P.done || (P.state === 'dead' && P.timer > 1.8))) this.over = true;
   }
   delta(a, b) { let d = b.s - a.s; const L = this.track.length; if (d > L / 2) d -= L; else if (d < -L / 2) d += L; return d; }
@@ -107,7 +125,7 @@ export class Race {
     }
   }
   rankAll() {
-    const l = [...this.crafts].sort((a, b) => (a.place || 99) - (b.place || 99) || (a.state === 'dead') - (b.state === 'dead') || b.progress - a.progress);
+    const out = (c) => c.place || (c.state === 'dead' ? 0.5 : 0), l = [...this.crafts].sort((a, b) => (this.elim ? out(a) - out(b) : (a.place || 99) - (b.place || 99) || (a.state === 'dead') - (b.state === 'dead')) || b.progress - a.progress);
     l.forEach((c, i) => { c.rank = i + 1; }); this.order = l;
   }
 }

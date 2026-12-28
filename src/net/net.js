@@ -63,7 +63,7 @@ export class Net {
   fromHost(m) {
     switch (m.k) {
       case 'q': { const r = now() - m.a; if (!this.lock && (r < this.rtt || r < 0.03)) { this.rtt = r; this.off = m.h + r / 2 - now(); } break; }
-      case 'l': this.lobby(m); break; case 's': this.on.states(m.r, m.a); break; case 'go': this.on.go(m.cfg); break; case 'st': this.on.start(m.r, m.at); break; case 'e': this.on.say(m.id, m.v); break; case 'x': this.lost(true); break;
+      case 'l': this.lobby(m); break; case 's': this.on.states(m.r, m.a); break; case 'go': this.on.go(m.cfg); break; case 'st': this.on.start(m.r, m.at); break; case 'e': this.on.say(m.id, m.v); break; case 'o': this.on.outs(m.r, m.o); break; case 'x': this.lost(true); break;
     }
   }
   // --- host side
