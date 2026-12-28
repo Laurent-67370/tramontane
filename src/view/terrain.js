@@ -38,6 +38,9 @@ export function buildTerrain(T, name, biome, mood, uTime, sky, hi) {
   const w = (u) => W * (0.42 * u + 0.58 * u * u * u);
   for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = cx + w(i / n * 2 - 1), z = cz + w(j / n * 2 - 1), k = (j * (n + 1) + i) * 3; pos[k] = x; pos[k + 1] = height(x, z); pos[k + 2] = z; }
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + n + 1; if ((i + j) & 1) idx.push(a, b, a + 1, a + 1, b, b + 1); else idx.push(a, b, b + 1, a, b + 1, a + 1); }
+  // height of the facets really drawn: what stands on the ground must use this one, or it floats
+  const cell = (d) => { let a = 0, b = n; while (b - a > 1) { const m = (a + b) >> 1; if (w(m / n * 2 - 1) <= d) a = m; else b = m; } const p = w(a / n * 2 - 1); return [a, Math.min(1, Math.max(0, (d - p) / (w((a + 1) / n * 2 - 1) - p)))]; };
+  const ground = (x, z) => { const [i, u] = cell(x - cx), [j, v] = cell(z - cz), Y = (a, b) => pos[((j + b) * (n + 1) + i + a) * 3 + 1], a = Y(0, 0), b = Y(0, 1), c = Y(1, 0), d = Y(1, 1); return (i + j) & 1 ? (u + v < 1 ? a + (c - a) * u + (b - a) * v : d + (b - d) * (1 - u) + (c - d) * (1 - v)) : u < v ? a + (b - a) * v + (d - b) * u : a + (c - a) * u + (d - c) * v; };
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
   const mat = new THREE.MeshStandardMaterial({ roughness: G.ice ? 0.5 : 0.95, metalness: 0 });
   const C = (h) => ({ value: new THREE.Color(h) });
@@ -106,5 +109,5 @@ export function buildTerrain(T, name, biome, mood, uTime, sky, hi) {
   } else { // skirt to the horizon
     const s = new THREE.Mesh(new THREE.PlaneGeometry(30000, 30000), new THREE.MeshStandardMaterial({ color: G.low, roughness: 1 })); s.rotation.x = -Math.PI / 2; s.position.set(cx, cloud ? -40 : -9, cz); g.add(s);
   }
-  return { group: g, height, cx, cz };
+  return { group: g, height, ground, cx, cz };
 }
