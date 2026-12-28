@@ -48,7 +48,7 @@ export class Race {
   // Online: everyone owns their machine, the host also owns the bots. Remote
   // machines (`net`) follow dated states; without news they drive themselves.
   setupNet(o) {
-    const { humans, me, host, field } = o.net, L = this.track.length, lv = LEVELS[this.level], h = humans.length, n = Math.max(field, h); this.online = true;
+    const { humans, me, host, field } = o.net, L = this.track.length, lv = LEVELS[this.level], h = humans.length, n = Math.max(field, h); this.online = true; this.team = o.net.team || 0;
     const front = [...Array(n - h).keys()].map((i) => i + h), ids = [...front, ...o.net.grid];
     ids.forEach((id, g) => {
       const hu = humans[id], q = 1 - g / n, c = new Craft(this.track, CRAFTS[hu ? hu.craft : (id + g) % 4], { id, human: !!hu, name: hu?.name, s: L - 14 - g * 9, lap: -1, x: (g % 2 ? 1 : -1) * Math.min(7, this.track.half[0] * 0.45) });
@@ -102,13 +102,15 @@ export class Race {
     if (!this.over && (P.done || (P.state === 'dead' && P.timer > 1.8))) this.over = true;
   }
   delta(a, b) { let d = b.s - a.s; const L = this.track.length; if (d > L / 2) d -= L; else if (d < -L / 2) d += L; return d; }
+  // Behind another craft the Breath charges; in a team race, half as fast again behind a crew mate.
   draft(dt) {
     for (const c of this.crafts) {
-      c.drafting = false; if (c.state !== 'run' || c.v < 70) continue;
+      c.drafting = c.relay = false; if (c.state !== 'run' || c.v < 70) continue; let gap = 0;
       for (const o of this.crafts) {
         if (o === c || o.state !== 'run') continue; const d = this.delta(c, o);
-        if (d > 5 && d < 62 && Math.abs(o.x - c.x) < 3.6) { c.drafting = true; c.gain((0.42 - d * 0.003) * dt); break; }
+        if (d > 5 && d < 62 && Math.abs(o.x - c.x) < 3.6) { const mate = this.team > 0 && c.human && o.human; if (gap && !mate) continue; gap = d; c.relay = mate; if (mate || !this.team || !c.human) break; }
       }
+      if (gap) { c.drafting = true; c.gain((0.42 - gap * 0.003) * dt * (c.relay ? 1.5 : 1)); }
     }
   }
   collide() {
@@ -121,7 +123,7 @@ export class Race {
       if (a.net || b.net) { const me = a.net ? b : a, dir = a.net ? sg : -sg; if (ox < os) { me.x += dir * ox; me.phi += dir * 0.05; } else { const ot = a.net ? a : b, rear = (me === a) === (d > 0), dv = ot.v - me.v; if (rear) { me.s -= Math.min(os * 0.3, me.s); me.v += Math.min(0, dv) * 0.7; } else me.v += Math.max(0, dv) * 0.45; } }
       else if (ox < os) { a.x -= sg * ox * 0.5; b.x += sg * ox * 0.5; a.phi -= sg * 0.05; b.phi += sg * 0.05; }
       else { const r = d > 0 ? a : b, f = d > 0 ? b : a, dv = r.v - f.v; r.s -= Math.min(os * 0.3, r.s); if (dv > 0) { r.v -= dv * 0.7; f.v += dv * 0.45; } }
-      for (const c of [a, b]) if (!c.hit && !c.net) { c.hit = 1; c.emit('bump', 1); if (!c.ai) c.damage(3.5); }
+      for (const c of [a, b]) if (!c.hit && !c.net) { c.hit = 1; c.emit('bump', 1); if (!c.ai && !(this.team && a.human && b.human)) c.damage(3.5); }
     }
   }
   rankAll() {

@@ -13,7 +13,7 @@ Jeu de course antigravité en 3D, pour Android et navigateur, seul ou jusqu'à 8
 - **Championnat, course libre et contre-la-montre** avec fantôme
 - **Ralenti d'arrivée** sous trois angles et **photo souvenir** à envoyer
 - **Sauvegarde** de la progression dans un fichier
-- **Multijoueur en ligne** : course simple ou championnat, podium et revanche
+- **Multijoueur en ligne** : course simple ou championnat, chacun pour soi ou en équipe, podium et revanche
 - **Le Souffle** : l'aspiration derrière un rival recharge vos poussées
 - Français, anglais, japonais ; filtre télé cathodique
 - Sans publicité ni compte. L'APK se joue hors ligne, sauf le multijoueur ; avec Internet, le menu demande seulement à GitHub s'il existe une nouvelle version
@@ -121,6 +121,8 @@ Le niveau ne change que les rivaux ; votre machine garde les mêmes performances
 
 **Championnat :** 4 manches, avec le classement général après chacune et un podium à la fin. Les pilotes virtuels marquent aussi des points. Chacun peut changer de machine entre deux manches en repassant par le salon.
 
+**En équipe :** à choisir sous la liste des joueurs, en course simple comme en championnat. Tous les joueurs du salon forment un équipage, face à des équipages virtuels de même taille ; les points de chacun s'additionnent. Derrière un équipier, l'aspiration devient un **Relais** : le Souffle se remplit une fois et demie plus vite. Les chocs entre équipiers n'abîment pas la coque. Tous les joueurs doivent avoir la même version.
+
 **Revanche :** les invités la demandent, l'hôte la lance d'un geste, en course simple comme en championnat.
 
 **Élimination :** le même mode qu'en solo, à choisir dans le salon. L'hôte arbitre les sorties. Tous les joueurs doivent avoir la même version.
@@ -168,6 +170,7 @@ node tools/cup.mjs shots             # championnat complet (ou : shots single)
 node tools/duel.mjs shots            # messages, écarts et spectateur
 node tools/duo.mjs shots             # salon Duel, limité à deux
 node tools/elim.mjs shots            # mode Élimination, seul et en ligne
+node tools/team.mjs shots            # course par équipes (ou : shots cup)
 node tools/finish.mjs shots          # ralenti, photo et sauvegarde
 node tools/help.mjs shots            # aide de Gabian
 node tools/colors.mjs shots          # couleurs à débloquer, seul et en ligne
