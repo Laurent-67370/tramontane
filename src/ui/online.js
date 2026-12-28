@@ -1,5 +1,9 @@
 import { Net, cleanName, cleanCode, cleanVer, MAX, SAYS } from '../net/net.js'; import { relayUrl } from '../net/relay.js'; import { TRACKS, CUPS } from '../sim/tracks.js'; import { CRAFTS } from '../sim/craft.js'; import { POINTS, FIELD, ELIM } from '../sim/race.js'; import { t, pick, TRACK_NAMES, CRAFT_TEXT, CUP_NAMES } from './i18n.js'; import { save, store } from './save.js'; import { VERSION, SITE, num, update } from './update.js';
 export const sayBar = () => Array.from({ length: SAYS }, (_, i) => `<button data-e="${i}" data-f="e${i}">${t('say' + i)}</button>`).join('');
+export async function shareText(text, b) {
+  if (window.TramontaneNative?.share) return TramontaneNative.share(text);
+  try { if (navigator.share) return await navigator.share({ title: 'Tramontane', text }); await navigator.clipboard.writeText(text); b.textContent = t('copied'); } catch { /* cancelled */ }
+}
 // Rooms and race organisation. `g` gives access to the game (screens, loading, race).
 export class Online {
   constructor(g) { this.g = g; this.net = null; this.r = 0; }
@@ -35,8 +39,7 @@ export class Online {
     return `<div class="err ver" role="status"><b>${t('verDiff')}</b> ${mine ? `${t('verYou')} ${VERSION()}, ${t('verLast')} ${top}. ${t(window.TramontaneNative ? 'verApp' : 'verWeb')}` : `${t('verThem')} ${names}, ${t('verLast')} ${top}.`}${this.net.room.mode === 'elim' ? ` ${t('verElim')}` : ''}${mine && window.TramontaneNative ? `<button data-reload data-f="reload">${t('updGo')}</button>` : mine && !n.host ? `<button data-reload data-f="reload">${t('reload')}</button>` : ''}</div>`;
   }
   async share(b) {
-    const url = `${SITE}?salon=${this.net.code}`, text = `Tramontane, ${t('code')} : ${this.net.code}\n${url}`; if (window.TramontaneNative?.share) return TramontaneNative.share(text);
-    try { if (navigator.share) return await navigator.share({ title: 'Tramontane', text }); await navigator.clipboard.writeText(text); b.textContent = t('copied'); } catch { /* cancelled: the code stays on screen */ }
+    const url = `${SITE}?salon=${this.net.code}`, text = `Tramontane, ${t('code')} : ${this.net.code}\n${url}`; return shareText(text, b);
   }
   // --- host: builds the grid, waits for everyone, sets the start time
   launch() {

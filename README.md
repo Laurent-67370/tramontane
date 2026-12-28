@@ -45,6 +45,7 @@ Si l'image saccade, passez « Qualité d'image » sur « Légère » dans les op
 - **Course libre :** 3 tours sur le circuit de votre choix.
 - **Élimination :** 6 pilotes, 5 tours. À la fin de chaque tour, la dernière machine sort ; il n'en reste qu'une à l'arrivée. Une machine détruite compte comme la sortie du tour.
 - **Contre-la-montre :** seul contre votre fantôme.
+- **Défi du jour :** chaque jour, un circuit et une machine imposés, les mêmes pour tout le monde. Essais illimités contre votre meilleur fantôme du jour ; le jeu compte aussi les jours de suite. **Partager** envoie votre temps avec un lien : à l'ouverture dans un navigateur, il devient le temps à battre.
 - **En ligne :** jusqu'à 8 joueurs.
 
 ## Circuits et machines
@@ -125,6 +126,7 @@ node tools/cup.mjs shots             # championnat complet (ou : shots single)
 node tools/duel.mjs shots            # messages, écarts et spectateur
 node tools/duo.mjs shots             # salon Duel, limité à deux
 node tools/elim.mjs shots            # mode Élimination, seul et en ligne
+node tools/daily.mjs shots           # défi du jour et partage
 node tools/version.mjs shots         # avertissement de version dans le salon
 node tools/update.mjs shots          # mise à jour proposée au menu, puis ses étapes
 node tools/screens.mjs shots         # mise en page sur 13 tailles d'écran
