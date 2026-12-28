@@ -62,6 +62,8 @@ Si l'image saccade, passez « Qualité d'image » sur « Légère » dans les op
 2. Jusqu'à 7 autres le rejoignent, depuis l'APK ou un navigateur.
 3. L'hôte choisit une course simple ou un championnat, le niveau des pilotes virtuels ou aucun, puis lance la course.
 
+**Duel :** ce bouton crée un salon réservé à deux joueurs, sans pilotes virtuels au départ. L'hôte peut en ajouter.
+
 **En course :** les écarts avec vos amis, en secondes, s'affichent à gauche (▲ devant vous, ▼ derrière). Cinq messages rapides sont proposés au salon, en course et après l'arrivée ; il n'y a pas de texte libre.
 
 **Spectateur :** si votre machine est détruite, vous suivez la course de vos amis. Après l'arrivée, touchez **Regarder la course**.
@@ -111,6 +113,7 @@ node tools/play.mjs shots touch      # menus et course en solo (ou keys)
 node tools/online.mjs shots          # salon et courses à plusieurs
 node tools/cup.mjs shots             # championnat complet (ou : shots single)
 node tools/duel.mjs shots            # messages, écarts et spectateur
+node tools/duo.mjs shots             # salon Duel, limité à deux
 node tools/version.mjs shots         # avertissement de version dans le salon
 node tools/update.mjs shots          # mise à jour proposée au menu
 node tools/screens.mjs shots         # mise en page sur 13 tailles d'écran
