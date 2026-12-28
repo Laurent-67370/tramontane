@@ -9,6 +9,7 @@ Jeu de course antigravité en 3D, pour Android et navigateur, seul ou jusqu'à 8
 - **16 circuits** dans 8 univers, avec tremplins, vrilles et bords ouverts
 - **4 aérolames** au caractère différent
 - **20 machines** en piste et 3 niveaux : Mousse, Skipper, Cap-hornier
+- **Gabian**, le goéland du port, explique les niveaux, les modes et les mots du bord
 - **Championnat, course libre et contre-la-montre** avec fantôme
 - **Multijoueur en ligne** : course simple ou championnat, podium et revanche
 - **Le Souffle** : l'aspiration derrière un rival recharge vos poussées
@@ -50,6 +51,16 @@ Si l'image saccade, passez « Qualité d'image » sur « Légère » dans les op
 - **Défi du jour :** chaque jour, un circuit et une machine imposés, les mêmes pour tout le monde. Essais illimités contre votre meilleur fantôme du jour ; le jeu compte aussi les jours de suite. **Partager** envoie votre course avec un lien valable le jour même.
 - **Fantôme à partager :** après un contre-la-montre ou un défi, **Partager** crée un lien qui contient votre meilleure course. Votre ami court contre votre machine, dans le navigateur ou dans l'APK (**Ouvrir dans l'application**, à partir de la 1.21). Rien n'est envoyé à un serveur : la course est dans le lien.
 - **En ligne :** jusqu'à 8 joueurs.
+
+### Niveaux
+
+Le niveau ne change que les rivaux ; votre machine garde les mêmes performances.
+
+| Niveau | Le mot | En piste |
+|---|---|---|
+| **Mousse** | L'apprenti marin | Rivaux moins rapides, qui freinent tôt |
+| **Skipper** | Le chef de bord | Peloton plus rapide et plus serré |
+| **Cap-hornier** | Le marin qui a passé le cap Horn | Rivaux au plus vite, qui freinent tard et lâchent souvent leur Souffle |
 
 ## Circuits et machines
 
@@ -145,6 +156,7 @@ node tools/cup.mjs shots             # championnat complet (ou : shots single)
 node tools/duel.mjs shots            # messages, écarts et spectateur
 node tools/duo.mjs shots             # salon Duel, limité à deux
 node tools/elim.mjs shots            # mode Élimination, seul et en ligne
+node tools/help.mjs shots            # aide de Gabian
 node tools/colors.mjs shots          # couleurs à débloquer, seul et en ligne
 node tools/exit.mjs shots            # quitter le jeu
 node tools/daily.mjs shots           # défi du jour et partage
