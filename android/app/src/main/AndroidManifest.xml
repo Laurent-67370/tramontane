@@ -38,7 +38,7 @@
                 <data android:scheme="tramontane" />
             </intent-filter>
         </activity>
-        <!-- Lets Android's installer read the downloaded update, and nothing else -->
+        <!-- Lets Android's installer read the downloaded update, and the app chosen by the player read the photo sent -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.update"

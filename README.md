@@ -11,6 +11,8 @@ Jeu de course antigravité en 3D, pour Android et navigateur, seul ou jusqu'à 8
 - **20 machines** en piste et 3 niveaux : Mousse, Skipper, Cap-hornier
 - **Gabian**, le goéland du port, explique les niveaux, les modes et les mots du bord
 - **Championnat, course libre et contre-la-montre** avec fantôme
+- **Ralenti d'arrivée** sous trois angles et **photo souvenir** à envoyer
+- **Sauvegarde** de la progression dans un fichier
 - **Multijoueur en ligne** : course simple ou championnat, podium et revanche
 - **Le Souffle** : l'aspiration derrière un rival recharge vos poussées
 - Français, anglais, japonais ; filtre télé cathodique
@@ -51,6 +53,16 @@ Si l'image saccade, passez « Qualité d'image » sur « Légère » dans les op
 - **Défi du jour :** chaque jour, un circuit et une machine imposés, les mêmes pour tout le monde. Essais illimités contre votre meilleur fantôme du jour ; le jeu compte aussi les jours de suite. **Partager** envoie votre course avec un lien valable le jour même.
 - **Fantôme à partager :** après un contre-la-montre ou un défi, **Partager** crée un lien qui contient votre meilleure course. Votre ami court contre votre machine, dans le navigateur ou dans l'APK (**Ouvrir dans l'application**, à partir de la 1.21). Rien n'est envoyé à un serveur : la course est dans le lien.
 - **En ligne :** jusqu'à 8 joueurs.
+
+### Ralenti et photo
+
+Quand vous passez l'arrivée, les dernières secondes sont rejouées au ralenti. Touchez l'écran pour passer ; l'option **Ralenti d'arrivée** le désactive. **Revoir l'arrivée** le relance depuis les résultats.
+
+**Photo** se trouve dans la pause (en solo), pendant le ralenti et sur les résultats. Glissez pour tourner autour de la machine, pincez (ou molette) pour zoomer, choisissez le moment, puis prenez la photo. Sur Android 10 ou plus récent, elle va dans la galerie, album Tramontane.
+
+### Sauvegarde
+
+Menu **Options**, puis **Ma progression**. **Sauvegarder** met records, fantômes, coupes et couleurs dans un fichier, à garder où vous voulez. **Récupérer** le relit, sur le même appareil ou un autre, dans l'application comme dans le navigateur. Les meilleurs résultats des deux côtés restent : rien n'est effacé. Les réglages ne sont pas repris.
 
 ### Niveaux
 
@@ -156,6 +168,7 @@ node tools/cup.mjs shots             # championnat complet (ou : shots single)
 node tools/duel.mjs shots            # messages, écarts et spectateur
 node tools/duo.mjs shots             # salon Duel, limité à deux
 node tools/elim.mjs shots            # mode Élimination, seul et en ligne
+node tools/finish.mjs shots          # ralenti, photo et sauvegarde
 node tools/help.mjs shots            # aide de Gabian
 node tools/colors.mjs shots          # couleurs à débloquer, seul et en ligne
 node tools/exit.mjs shots            # quitter le jeu

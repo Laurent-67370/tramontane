@@ -34,6 +34,7 @@ import java.net.NetworkInterface
 class MainActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var updater: Updater
+    private lateinit var files: Files
     @Volatile private var link = ""
     private var mask = 0
     private var axisMask = 0
@@ -81,6 +82,7 @@ class MainActivity : Activity() {
             loadUrl("https://appassets.androidplatform.net/assets/game/index.html")
         }
         if (savedInstanceState == null) keep(intent)
+        files = Files(this) { what -> runOnUiThread { js("window.__file && __file('$what')") } }
         updater = Updater(this) { what, n, why -> runOnUiThread { js("window.__update && __update('$what',$n,${JSONObject.quote(why)})") } }
         setContentView(web)
         web.requestFocus()
@@ -123,6 +125,12 @@ class MainActivity : Activity() {
         web.onResume()
         js("window.__resume && __resume()")
         updater.resumed()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(request: Int, result: Int, data: Intent?) {
+        super.onActivityResult(request, result, data)
+        files.answer(request, if (result == RESULT_OK) data?.data else null)
     }
 
     override fun onDestroy() {
@@ -208,6 +216,23 @@ class MainActivity : Activity() {
             val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
             runOnUiThread { startActivity(Intent.createChooser(send, null)) }
         }
+
+        // Souvenir photos (JPEG, base64) and progress backups; see Files.
+        @JavascriptInterface
+        fun savePhoto(data: String, name: String): String = files.savePhoto(data, name)
+
+        @JavascriptInterface
+        fun sendPhoto(data: String, name: String): Boolean = files.sendPhoto(data, name)
+
+        @JavascriptInterface
+        fun saveFile(text: String, name: String) = files.save(text.toByteArray(), name, "application/json")
+
+        @JavascriptInterface
+        fun openFile() = files.open()
+
+        /** The backup file just picked, once. */
+        @JavascriptInterface
+        fun file(): String = files.take()
 
         /** Closes the game and takes it off the recent apps. */
         @JavascriptInterface

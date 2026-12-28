@@ -51,8 +51,18 @@ export class View {
     const b = m.userData.blob; b.matrix.copy(B); b.matrix.setPosition(f.p[0] + R.x * x + U.x * 0.09, f.p[1] + R.y * x + U.y * 0.09, f.p[2] + R.z * x + U.z * 0.09); b.material.opacity = Math.max(0, 0.8 - h * 0.12) * (this.r.shadowMap.enabled ? 0.8 : 1); b.matrixWorldNeedsUpdate = true;
     ROT.makeRotationFromEuler(EU.set(pitch, 0, roll)); m.matrix.multiply(ROT); m.matrixWorldNeedsUpdate = true; m.updateMatrixWorld(true);
   }
-  render(dt, o = {}) { // o: {ghost, orbit, watch: machine to follow instead of the player's}
-    this.t += dt; const t = this.t, race = this.race, P = o.watch || race.player, T = this.T; if (this.seen !== P) { this.seen = P; this.camPos = null; } this.uTime.value = t; this.props.update(t, dt); this.plumes.begin(t);
+  // A frozen image needs its light trails: they are drawn again from the positions of the moments before.
+  trail(at) {
+    this.ribbons.forEach((r) => r.reset()); for (let k = 45; k >= 0; k--) { const race = at(k), P = race.player, i = race.crafts.indexOf(P), m = this.meshes[i]; this.place(m, P.s, P.x, P.h, P.psi * 1.15 + P.steer * 0.05, P.vr, P.vp, this.t, i * 1.7); this.streak(P, m, true); }
+  }
+  streak(P, pm, on) { const e = pm.matrix.elements, U = new THREE.Vector3(e[4], e[5], e[6]); pm.userData.tips.forEach((p, i) => this.ribbons[i].push(new THREE.Vector3(...p).applyMatrix4(pm.matrix), U, 0.045, P.state === 'run' && on ? Math.max(0, P.v / 140 - 0.45) * (0.8 + (P.drifting ? 1.6 : 0) + (P.boost > 0 ? 1.5 : 0)) : 0)); }
+  // One image on a canvas, always 1080 lines high whatever the screen resolution in use.
+  snap(o) {
+    const H = 1080, W = Math.round(Math.min(2400, H * innerWidth / innerHeight)); this.r.setSize(W, H, false); this.post.size(W, H, Math.max(2, this.q.msaa)); this.cam.aspect = W / H; this.cam.updateProjectionMatrix(); this.render(0, o);
+    const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(this.r.domElement, 0, 0); this.resize(); return c;
+  }
+  render(dt, o = {}) { // o: {ghost, orbit, watch: machine to follow instead of the player's, race: recorded machines, cam: placed camera, still: frozen}
+    this.t += dt; const t = this.t, race = o.race || this.race, P = o.watch || race.player, T = this.T, fix = o.orbit || o.cam; if (this.seen !== P) { this.seen = P; this.camPos = null; } this.uTime.value = t; this.props.update(t, dt); this.plumes.begin(t);
     race.crafts.forEach((c, i) => {
       const m = this.meshes[i]; m.visible = m.userData.blob.visible = c.state !== 'dead'; if (!m.visible) return;
       c.vr = (c.vr || 0) + ((-c.steer * (c.drifting ? 0.62 : 0.4) - (c.phi - c.psi) * 0.4) - (c.vr || 0)) * Math.min(1, dt * 9); c.vp = (c.vp || 0) + (Math.max(-0.2, Math.min(0.2, c.vh * 0.012)) - (c.vp || 0)) * Math.min(1, dt * 6);
@@ -62,19 +72,20 @@ export class View {
     });
     if (this.ghostMesh && this.ghost) { this.ghost.visible = !!o.ghost; if (o.ghost) this.place(this.ghost, ...o.ghost, 0, 0, t, 0); }
     this.plumes.end();
-    race.crafts.forEach((c, i) => { if (c === P || !this.meshes[i].visible) return; const e = this.meshes[i].matrix.elements, q = this.cam.position; if (!o.orbit && Math.hypot(e[12] - q.x, e[13] - q.y, e[14] - q.z) < 7.5) this.meshes[i].visible = false; });
-    const pm = this.meshes[race.crafts.indexOf(P)], tips = pm.userData.tips, U = new THREE.Vector3(pm.matrix.elements[4], pm.matrix.elements[5], pm.matrix.elements[6]);
-    tips.forEach((p, i) => this.ribbons[i].push(new THREE.Vector3(...p).applyMatrix4(pm.matrix), U, 0.045, P.state === 'run' && (this.camPos || o.orbit) ? Math.max(0, P.v / 140 - 0.45) * (0.8 + (P.drifting ? 1.6 : 0) + (P.boost > 0 ? 1.5 : 0)) : 0));
+    race.crafts.forEach((c, i) => { if (c === P || !this.meshes[i].visible) return; const e = this.meshes[i].matrix.elements, q = this.cam.position; if (!o.orbit && !o.still && Math.hypot(e[12] - q.x, e[13] - q.y, e[14] - q.z) < (o.cam ? 4.5 : 7.5)) this.meshes[i].visible = false; });
+    const pm = this.meshes[race.crafts.indexOf(P)];
+    if (!o.still) this.streak(P, pm, this.camPos || fix);
     this.camera(dt, P, pm, o); this.sparks.update(dt);
-    const vel = V(this.f2.t).multiplyScalar(P.v * (o.orbit ? 0 : 1)); this.weather.update(dt, this.cam.position, vel);
+    const vel = V(this.f2.t).multiplyScalar(P.v * (fix ? 0 : 1)); this.weather.update(dt, this.cam.position, vel);
     // shadow window follows the craft, snapped to texels to avoid crawling
-    const f = T.frame(P.s + (o.orbit ? 0 : 45), this.f3), tx = 190 / (this.q.shadow || 1024), c = V(f.p); const sr = SX.crossVectors(UPV, this.sd).normalize(), su = SY.crossVectors(this.sd, sr), a = Math.round(c.dot(sr) / tx) * tx, b = Math.round(c.dot(su) / tx) * tx, d = c.dot(this.sd); this.sun.target.position.set(0, 0, 0).addScaledVector(sr, a).addScaledVector(su, b).addScaledVector(this.sd, d); this.sun.position.copy(this.sun.target.position).addScaledVector(this.sd, 300);
+    const f = T.frame(P.s + (fix ? 0 : 45), this.f3), tx = 190 / (this.q.shadow || 1024), c = V(f.p); const sr = SX.crossVectors(UPV, this.sd).normalize(), su = SY.crossVectors(this.sd, sr), a = Math.round(c.dot(sr) / tx) * tx, b = Math.round(c.dot(su) / tx) * tx, d = c.dot(this.sd); this.sun.target.position.set(0, 0, 0).addScaledVector(sr, a).addScaledVector(su, b).addScaledVector(this.sd, d); this.sun.position.copy(this.sun.target.position).addScaledVector(this.sd, 300);
     if (this.mood.storm) { this.nextFlash -= dt; if (this.nextFlash < 0) { this.flash = 1; this.nextFlash = 4 + Math.random() * 9; this.onThunder?.(); } } this.flash *= Math.exp(-dt * 7); const fl = this.flash * (0.6 + 0.4 * Math.sin(t * 50)); this.dome.material.uniforms.flash.value = fl; this.scene.environmentIntensity = this.mood.env * (1 + fl * 1.4);
-    const u = this.post.comp.uniforms; u.speed.value = this.blurAmt * (o.orbit ? 0 : Math.max(0, P.v / 150 - 0.55) * 1.1 + (P.boost > 0 ? 0.5 : 0)); u.crt.value = this.crt; u.time.value = t % 10; u.hurt.value = o.orbit ? 0 : Math.max(P.hit > 0.4 ? P.hit * 0.14 : 0, P.shield < 25 && P.state === 'run' ? 0.12 + 0.08 * Math.sin(t * 7) : 0); u.expo.value = this.mood.night ? 1.12 : 0.9;
+    const u = this.post.comp.uniforms; u.speed.value = this.blurAmt * (fix ? 0 : Math.max(0, P.v / 150 - 0.55) * 1.1 + (P.boost > 0 ? 0.5 : 0)); u.crt.value = this.crt; u.time.value = t % 10; u.hurt.value = fix ? 0 : Math.max(P.hit > 0.4 ? P.hit * 0.14 : 0, P.shield < 25 && P.state === 'run' ? 0.12 + 0.08 * Math.sin(t * 7) : 0); u.expo.value = this.mood.night ? 1.12 : 0.9;
     this.r.info.reset(); this.post.render(this.scene, this.cam);
   }
   camera(dt, P, pm, o) {
     const T = this.T, C = this.cam, e = pm.matrix.elements, pos = new THREE.Vector3(e[12], e[13], e[14]);
+    if (o.cam) { const q = o.cam; C.position.copy(q.p); C.up.copy(q.u); C.lookAt(q.l); C.fov = q.f; C.updateProjectionMatrix(); this.camPos = null; return; }
     if (o.orbit) { const a = o.orbit.a, d = o.orbit.d || 11, f = T.frame(P.s, this.f2), R = V(f.r), F = V(f.t), U = V(f.u); C.position.copy(pos).addScaledVector(R, Math.sin(a) * d).addScaledVector(F, Math.cos(a) * d).addScaledVector(U, o.orbit.h || 2.6); C.up.set(0, 1, 0); C.lookAt(pos.addScaledVector(C.up, o.orbit.ly || 0)); if (o.orbit.shift) C.translateX(o.orbit.shift); C.fov = o.orbit.fov || 42; C.updateProjectionMatrix(); this.camPos = null; return; }
     const M = [{ b: 10.2, h: 3.5, a: 24, l: 1.1, f: 64 }, { b: 14.5, h: 5.2, a: 26, l: 1, f: 60 }, { b: -1.6, h: 1.25, a: 40, l: 1.3, f: 74 }][this.camMode], back = M.b + (P.boost > 0 ? 1.4 : 0);
     const f = T.frame(P.s - back, this.f2), g = T.frame(P.s + M.a, this.f3), k = M.b < 0 ? 1 : 0.84; this.cx = (this.cx ?? P.x) + (P.x - (this.cx ?? P.x)) * Math.min(1, dt * (M.b < 0 ? 60 : 13)); if (!this.camPos) { this.cx = P.x; this.ch = P.h; this.up.set(...f.u); } this.camPos = true; this.ch += (Math.max(-3, P.h) - this.ch) * Math.min(1, dt * 8);

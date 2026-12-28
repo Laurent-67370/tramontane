@@ -1,9 +1,9 @@
 import { Track } from './sim/track.js'; import { TRACKS, CUPS } from './sim/tracks.js'; import { Race, POINTS, FIELD, ELIM } from './sim/race.js'; import { CRAFTS } from './sim/craft.js'; import { daily, dayOf } from './sim/daily.js';
-import { View } from './view/view.js'; import { Audio } from './audio/audio.js'; import { Input } from './ui/input.js'; import { Hud } from './ui/hud.js'; import { save, store, time } from './ui/save.js'; import { Online, sayBar, shareText } from './ui/online.js'; import { newer, update, follow, SITE } from './ui/update.js'; import { help, askLabel, hush, word } from './ui/help.js'; import { COLORS, has, colorOf, paintOf, earn, swatch, swatches } from './ui/colors.js'; import { ghostLink, readGhost } from './ui/ghost.js'; import { cleanCode, cleanName } from './net/net.js'; import { t, pick, setLang, craftDesc, ord, LANGS, TRACK_NAMES, CUP_NAMES, CRAFT_TEXT } from './ui/i18n.js';
+import { View } from './view/view.js'; import { Audio } from './audio/audio.js'; import { Input } from './ui/input.js'; import { Hud } from './ui/hud.js'; import { save, store, time } from './ui/save.js'; import { Online, sayBar, shareText } from './ui/online.js'; import { newer, update, follow, SITE } from './ui/update.js'; import { help, askLabel, hush, word } from './ui/help.js'; import { COLORS, has, colorOf, paintOf, earn, swatch, swatches } from './ui/colors.js'; import { Photo } from './ui/photo.js'; import { backup } from './ui/backup.js'; import { Recorder, Finale } from './view/replay.js'; import { ghostLink, readGhost } from './ui/ghost.js'; import { cleanCode, cleanName } from './net/net.js'; import { t, pick, setLang, craftDesc, ord, LANGS, TRACK_NAMES, CUP_NAMES, CRAFT_TEXT } from './ui/i18n.js';
 
 const $ = (s) => document.querySelector(s), O = save.opt, ui = $('#ui'), hudEl = $('#hud'), padEl = $('#pad'), ASSIST = [0.12, 0.55, 0.85];
 const PILOTS = ['', 'Yann Kerbrat', 'Inès Falaise', 'Otto Brandt', 'Mei Sakura', 'Tomas Reyes', 'Awa Diallo', 'Lars Holm', 'Nadia Sorel', 'Bruno Costa', 'Zoé Marchal', 'Ivan Petrov', 'Kofi Mensah', 'Elsa Lindqvist', 'Hugo Vidal', 'Priya Nair', 'Marco Bellini', 'Salma Haddad', 'Finn O’Dea', 'Clara Weiss'];
-let view, audio, input, hud, T, race, mode = 'menu', loaded = null, cup = null, sel = { kind: 'free', track: 0, cup: 0 }, orbit = null, ghostRec = [], ghostPlay = null, paused = false, busy = false, backFn = null, demoCam = 0, online = null, auto = false, watched = null, watchT = 0;
+let view, audio, input, hud, T, race, mode = 'menu', loaded = null, cup = null, sel = { kind: 'free', track: 0, cup: 0 }, orbit = null, ghostRec = [], ghostPlay = null, paused = false, busy = false, backFn = null, demoCam = 0, online = null, auto = false, watched = null, watchT = 0; const rec = new Recorder(); let finale = null, photo = null;
 const lens = TRACKS.map(() => 0);
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -85,8 +85,8 @@ function colors(done) {
   draw(); on('[data-back]', leave); on('[data-w]', (b) => { cur = +b.dataset.w; draw(); }); on('[data-ok]', () => { save.paint[id] = cur; store(); leave(); });
 }
 function reward() {
-  const l = earn(); if (!l.length) return; const G = $('#gain'); G.innerHTML = `${l.slice(0, 6).map((i) => `<i class="dot" style="${swatch('mistral', i)}"></i>`).join('')}<span>${t(l.length > 1 ? 'gains' : 'gain')} : <b>${l.length > 2 ? l.length : l.map((i) => pick(COLORS[i].name)).join(', ')}</b></span>`;
-  G.className = ui.className === 'home' ? 'low' : ''; G.hidden = false; clearTimeout(reward.t); requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(reward.t); reward.t = setTimeout(() => { G.hidden = true; }, 8000); })); // counted once drawn: the first image can be slow audio.sfx('charge');
+  const l = earn(); if (!l.length) return; audio.sfx('charge'); const G = $('#gain'); G.innerHTML = `${l.slice(0, 6).map((i) => `<i class="dot" style="${swatch('mistral', i)}"></i>`).join('')}<span>${t(l.length > 1 ? 'gains' : 'gain')} : <b>${l.length > 2 ? l.length : l.map((i) => pick(COLORS[i].name)).join(', ')}</b></span>`;
+  G.className = ui.className === 'home' ? 'low' : ''; G.hidden = false; clearTimeout(reward.t); requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(reward.t); reward.t = setTimeout(() => { G.hidden = true; }, 8000); })); // counted once drawn: the first image can be slow
 }
 function toast(s) { if (mode === 'race') hud.msg(s, 'small', 2); }
 function chat(who, s, me) {
@@ -112,7 +112,7 @@ function netResult() { // refreshed while the others are still racing
 }
 function netFinish() {
   mode = 'result'; input.playing = false; padEl.hidden = hudEl.hidden = true; const P = race.player; if (P.done && P.rank <= 3 && !race.cheered) { race.cheered = true; audio.sfx('finish'); } orbit = P.done ? { a: 0.6, d: 12, h: 2.6, shift: 3, fov: 44, spin: 0.25 } : null;
-  online.view = 'res'; screen(`<h2>${P.done || P.cut ? ord(P.rank) : t('lost')}</h2><p class="sub">${online.sub()}</p><table></table><nav></nav><div class="say">${sayBar()}</div>`, 'result', () => {}); netResult(); if (race.elim && P.done && P.rank === 1) { save.elimWon = 1; reward(); }
+  online.view = 'res'; screen(`<h2>${P.done || P.cut ? ord(P.rank) : t('lost')}</h2><p class="sub">${online.sub()}</p><table></table><nav></nav><div class="say">${sayBar()}</div>`, 'result', () => {}); netResult(); extras(); if (race.elim && P.done && P.rank === 1) { save.elimWon = 1; reward(); }
 }
 // --- daily challenge: today's best attempt, days in a row, time received from a friend
 const mine = (d = dayOf()) => (save.daily?.day === d ? save.daily : null), streak = () => (save.streak && dayOf() - save.streak.last <= 1 ? save.streak.n : 0), rival = (d) => (save.rival?.day === d ? save.rival : null);
@@ -178,15 +178,15 @@ function pause() {
   if (race.online) { if (auto) return; auto = true; input.playing = false; input.reset(); padEl.hidden = true; const res = () => { auto = false; ui.hidden = true; input.playing = true; padEl.hidden = !touch; labels(); }, show = () => { screen(`<h2>Tramontane</h2><nav><button data-a="r" data-first>${t('resume')}</button><button data-a="o">${t('options')}</button><button data-a="q">${t('leave')}</button></nav>`, 'pause', res); on('[data-a]', (b) => ({ r: res, o: () => options(show), q: () => { online.leave(); menu(); } }[b.dataset.a]())); }; return show(); }
   paused = true; input.playing = false; input.reset(); audio.engine(null, false); padEl.hidden = true;
   const res = () => { paused = false; ui.hidden = true; input.playing = true; padEl.hidden = !(navigator.maxTouchPoints > 0); labels(); };
-  const show = () => { screen(`<h2>${t('pause')}</h2><nav><button data-a="r" data-first>${t('resume')}</button>${!cup || cup.tries > 0 ? `<button data-a="n">${t('retry')}${cup ? ` (${cup.tries})` : ''}</button>` : ''}<button data-a="o">${t('options')}</button><button data-a="q">${t('quit')}</button></nav>`, 'pause', res); on('[data-a]', (b) => ({ r: res, n: again, o: () => options(show), q: () => menu() }[b.dataset.a]())); }; show();
+  const show = () => { screen(`<h2>${t('pause')}</h2><nav><button data-a="r" data-first>${t('resume')}</button>${!cup || cup.tries > 0 ? `<button data-a="n">${t('retry')}${cup ? ` (${cup.tries})` : ''}</button>` : ''}${canShoot() ? `<button data-a="p">${t('photo')}</button>` : ''}<button data-a="o">${t('options')}</button><button data-a="q">${t('quit')}</button></nav>`, 'pause', res); on('[data-a]', (b) => ({ r: res, n: again, p: () => shoot(rec.seen), o: () => options(show), q: () => menu() }[b.dataset.a]())); }; show();
 }
 function again() { if (cup) cup.tries--; go(sel.track); }
 function how(tab = 'fly', back = menu, choose = true) { help({ screen, on, backBtn, store }, tab, back, choose); }
-function options(from) {
-  const q0 = O.quality, bool = [[true, 'on'], [false, 'off']], R = [['lang', [['fr', 'Français'], ['en', 'English'], ['ja', '日本語']]], ['steer', [['slide', 'slide'], ['tilt', 'tilt'], ['btn', 'btn']]], ['sens', 0.6, 1.6], ['assist', [[0, 'a0'], [1, 'a1'], [2, 'a2']]], ['camera', [[0, 'c0'], [1, 'c1'], [2, 'c2']]], ['quality', [['low', 'qlow'], ['mid', 'qmid'], ['high', 'qhigh']]], ['crt', bool], ['blur', bool], ['music', 0, 1], ['sfx', 0, 1], ['vib', bool], ['fps', bool]];
+function options(from, q0 = O.quality) {
+  const bool = [[true, 'on'], [false, 'off']], R = [['lang', [['fr', 'Français'], ['en', 'English'], ['ja', '日本語']]], ['steer', [['slide', 'slide'], ['tilt', 'tilt'], ['btn', 'btn']]], ['sens', 0.6, 1.6], ['assist', [[0, 'a0'], [1, 'a1'], [2, 'a2']]], ['camera', [[0, 'c0'], [1, 'c1'], [2, 'c2']]], ['quality', [['low', 'qlow'], ['mid', 'qmid'], ['high', 'qhigh']]], ['crt', bool], ['blur', bool], ['replay', bool], ['music', 0, 1], ['sfx', 0, 1], ['vib', bool], ['fps', bool]];
   const leave = () => { store(); if (q0 !== O.quality) { view.setQuality(O.quality); if (mode === 'menu') { loaded = null; menu(); return; } } from(); };
-  const draw = (f) => { const y = ui.querySelector('.opts')?.scrollTop || 0; screen(`<div class="top">${backBtn()}<h2>${t('options')}</h2></div><div class="opts">${R.map(([k, a, b]) => `<div><span id="o-${k}">${t(k)}</span>${Array.isArray(a) ? `<div class="seg" role="group" aria-labelledby="o-${k}">${a.map(([v, l], i) => `<button data-o="${k}" data-i="${i}" aria-pressed="${O[k] === v}">${k === 'lang' ? l : t(l)}</button>`).join('')}</div>` : `<input type="range" data-r="${k}" min="${a}" max="${b}" step="0.05" value="${O[k]}" aria-labelledby="o-${k}">`}</div>`).join('')}</div>`, 'sheet', leave); ui.querySelector('.opts').scrollTop = y;
-    on('[data-back]', leave); on('[data-o]', (e) => { O[e.dataset.o] = R.find((r) => r[0] === e.dataset.o)[1][+e.dataset.i][0]; if (e.dataset.o === 'steer') askTilt(); apply(); draw(`[data-o="${e.dataset.o}"][data-i="${e.dataset.i}"]`); }); ui.querySelectorAll('[data-r]').forEach((e) => e.addEventListener('input', () => { O[e.dataset.r] = +e.value; apply(); })); if (f) ui.querySelector(f)?.focus({ preventScroll: true }); };
+  const draw = (f) => { const y = ui.querySelector('.opts')?.scrollTop || 0; screen(`<div class="top">${backBtn()}<h2>${t('options')}</h2>${mode === 'menu' ? `<button class="back" data-pr>${t('progress')}</button>` : ''}</div><div class="opts">${R.map(([k, a, b]) => `<div><span id="o-${k}">${t(k)}</span>${Array.isArray(a) ? `<div class="seg" role="group" aria-labelledby="o-${k}">${a.map(([v, l], i) => `<button data-o="${k}" data-i="${i}" aria-pressed="${O[k] === v}">${k === 'lang' ? l : t(l)}</button>`).join('')}</div>` : `<input type="range" data-r="${k}" min="${a}" max="${b}" step="0.05" value="${O[k]}" aria-labelledby="o-${k}">`}</div>`).join('')}</div>`, 'sheet', leave); ui.querySelector('.opts').scrollTop = y;
+    on('[data-back]', leave); on('[data-pr]', () => progress(() => options(from, q0))); on('[data-o]', (e) => { O[e.dataset.o] = R.find((r) => r[0] === e.dataset.o)[1][+e.dataset.i][0]; if (e.dataset.o === 'steer') askTilt(); apply(); draw(`[data-o="${e.dataset.o}"][data-i="${e.dataset.i}"]`); }); ui.querySelectorAll('[data-r]').forEach((e) => e.addEventListener('input', () => { O[e.dataset.r] = +e.value; apply(); })); if (f) ui.querySelector(f)?.focus({ preventScroll: true }); };
   draw();
 }
 function apply() { setLang(O.lang); $('#turn p').textContent = t('turn'); audio.volumes(); view.crt = O.crt ? 1 : 0; view.blurAmt = O.blur ? 1 : 0; view.camMode = O.camera; if (race && mode === 'race' && !auto) race.player.assist = ASSIST[O.assist]; store(); }
@@ -200,7 +200,7 @@ function finish() {
   const table = race.mode === 'trial' ? `<ul class="laps">${P.laps.map((l, i) => `<li><span>${t('lap')} ${i + 1}</span><b class="${l === lap ? 'good' : ''}">${time(l)}</b></li>`).join('')}</ul>` : `<table>${top.map((c) => `<tr class="${c === P ? 'me' : ''}"><td>${c.rank}</td><td>${esc(name(c))}</td><td>${CRAFT_TEXT[c.spec.id][0]}</td><td>${c.state === 'dead' && !c.cut ? '–' : cup ? '+' + (POINTS[c.rank - 1] || 0) : c.cut ? `${t('lap')} ${c.cut}` : c.done ? time(c.total) : ''}</td></tr>`).join('')}</table>`;
   const failed = !P.done && !P.cut;
   screen(`<h2>${failed ? t('lost') : race.mode === 'trial' ? time(P.total) : `${ord(P.rank)}`}</h2><p class="sub">${day ? daySub(best) : race.elim ? (P.done ? t('lastOne') : P.cut ? `${t('outAt')} ${P.cut}` : '') : isRec ? `<mark>${t('newrec')}</mark>` : rec.total ? `${t('best')} ${time(rec.total)}` : ''}${!day && foe && P.done ? ` &nbsp; ${versus(foe, P)}` : ''}</p>${table}<nav class="row">${cup ? `${failed && cup.tries > 0 ? `<button data-a="n">${t('retry')} (${cup.tries})</button>` : ''}<button class="cta" data-a="s" data-first>${t('cont')}</button>` : `<button class="cta" data-a="n" data-first>${t('retry')}</button>${day ? (mine(sel.day.day) ? `<button data-a="p">${t('sendTime')}</button>` : '') : `${race.mode === 'trial' && save.ghost[id] ? `<button data-a="p">${t('sendTime')}</button>` : ''}<button data-a="t">${t('pickTrack').replace(/ ?[?？]/, '')}</button>`}`}<button data-a="q">${t('quit')}</button></nav>`, 'result', () => menu());
-  const undo = () => { if (cup) order.forEach((c, i) => { if (c.state !== 'dead') cup.pts[c.id] -= POINTS[i] || 0; }); again(); };
+  extras(); const undo = () => { if (cup) order.forEach((c, i) => { if (c.state !== 'dead') cup.pts[c.id] -= POINTS[i] || 0; }); again(); };
   on('[data-a]', (b) => ({ n: undo, p: () => (day ? shareDay(b) : shareGhost(b)), s: standings, q: () => menu(), t: async () => { await menu(); tracks(); } }[b.dataset.a]())); reward();
 }
 function standings() {
@@ -208,6 +208,27 @@ function standings() {
   screen(`<h2>${last ? (me === 1 ? t('champion') : me <= 3 ? t('podium') : t('done')) : t('standings')}</h2><p class="sub">${pick(CUP_NAMES[k])}, ${cup.round + 1}/4</p><table>${top.map((i) => `<tr class="${i ? '' : 'me'}"><td>${o.indexOf(i) + 1}</td><td>${esc(i ? PILOTS[i] : t('you'))}</td><td></td><td>${cup.pts[i]} ${t('pts')}</td></tr>`).join('')}</table><nav class="row">${last ? '' : `<button class="cta" data-a="g" data-first>${t('next')}</button>`}<button data-a="q">${t('quit')}</button></nav>`, 'result', () => menu()); on('[data-a]', (b) => { if (b.dataset.a === 'g') { cup.round++; go(CUPS[cup.i].tracks[cup.round]); } else menu(); }); if (last) reward();
 }
 const buzz = (ms) => { if (!O.vib) return; if (window.TramontaneNative) TramontaneNative.vibrate(ms); else navigator.vibrate?.(ms); };
+// --- the finish in slow motion, and the photo. Both open over the current screen, which comes back as it was.
+function overlay(name) {
+  const k = [...ui.childNodes], c = ui.className, b = backFn, m = mode, h = hudEl.hidden, o = orbit, v = online.view; mode = name; hudEl.hidden = true; if (race.online) online.view = name; view.ribbons.forEach((r) => r.reset());
+  return () => { if (mode !== name) return; hush(); ui.className = c; ui.replaceChildren(...k); backFn = b; mode = m; hudEl.hidden = h; orbit = o; online.view = v; view.ribbons.forEach((r) => r.reset()); if (paused) view.render(0, {}); if (!matchMedia('(pointer:coarse)').matches) (ui.querySelector('[data-first]') || ui.querySelector('button'))?.focus({ preventScroll: true }); };
+}
+const goal = () => race.player.total || 0, canSee = () => race.player.done && rec.race === race && Finale.ready(rec, goal()), canShoot = () => rec.race === race && rec.size > 5;
+function showFinale(done) {
+  finale = new Finale(rec, goal()); finale.done = done; mode = 'replay'; if (race.online) online.view = 'replay'; view.ribbons.forEach((r) => r.reset()); padEl.hidden = hudEl.hidden = true; input.playing = false; const t0 = performance.now(), end = () => { if (performance.now() - t0 > 600) endFinale(); };
+  screen(`<div class="stage"></div><h2>${t('slow')}</h2><nav><button data-p>${t('photo')}</button><button data-skip data-first>${t('skip')}</button></nav>`, 'replay', end); on('[data-p]', () => shoot(finale.t)); ui.querySelector('[data-skip]').addEventListener('click', end); ui.querySelector('.stage').addEventListener('click', end);
+}
+function endFinale() { if (mode !== 'replay') return; const f = finale; finale = null; view.ribbons.forEach((r) => r.reset()); f.done(); }
+function shoot(at) {
+  const back = overlay('photo'), P = race.player, id = T.def.id; audio.engine(null, false);
+  photo = new Photo({ screen, on, view, rec, T, sfx: (k) => audio.sfx(k), title: [pick(TRACK_NAMES[id]), P.done ? (race.mode === 'trial' ? '' : ord(P.rank)) : '', P.done ? time(P.total) : ''], close: () => { photo = null; back(); } }, at); photo.open();
+}
+// On the result screen: see the finish again, take a photo.
+function extras() {
+  if (!canShoot()) return; const d = document.createElement('div'); d.className = 'extras'; d.innerHTML = `${canSee() ? `<button data-x="r">${t('see')}</button>` : ''}<button data-x="p">${t('photo')}</button>`; ui.append(d);
+  on('[data-x]', (b) => { if (b.dataset.x === 'p') return shoot(race.player.done ? goal() - 0.03 : rec.seen); const back = overlay('replay'); showFinale(back); });
+}
+function progress(back) { return backup({ screen, on, backBtn, reward }, back); }
 function events() {
   for (const c of race.crafts) {
     if (!c.events.length) continue; const me = c === race.player && mode === 'race';
@@ -216,12 +237,16 @@ function events() {
     c.events.length = 0;
   }
 }
+const arrive = (next) => (O.replay && canSee() ? showFinale(next) : next());
 let lastT = 0, fpsA = 60, slow = 0, fast = 0, over = 0;
 function frame(now) {
   requestAnimationFrame(frame); const raw = Math.min(0.25, (now - lastT) / 1000 || 0.016); lastT = now; if (busy || !race || document.hidden) return; const dt = Math.min(0.05, raw); input.poll(); fpsA += (1 / raw - fpsA) * 0.05;
-  if (paused) return;
+  if (mode === 'photo' && photo) { view.render(0, photo.o); if (!(race.online && online.racing)) return; }
+  else if (paused) return;
   const live = race.online && online.racing; if (live) online.frame(mode === 'race' && !auto ? input.read() : null);
-  if (mode === 'race') { if (!live) race.update(dt, input.read()); const P = race.player; if (race.mode === 'trial' && !P.done && race.t > 0 && ghostRec.length < 14000) { const k = Math.floor(race.t * 10); if (k >= ghostRec.length / 4) ghostRec.push(+(P.progress).toFixed(1), +P.x.toFixed(2), +P.h.toFixed(1), +P.psi.toFixed(2)); } events(); audio.engine(P, P.state !== 'dead'); if (race.over) { over += dt; if (over > (P.done ? 2.6 : 1.4)) { over = 0; !race.online ? finish() : race.player.done ? netFinish() : watch(); } } else over = 0; }
+  if (mode === 'photo') return; // a room keeps its clock running behind the photo
+  if (mode === 'replay') { const o = finale.step(dt); if (!o) endFinale(); else { if (finale.cut) view.ribbons.forEach((r) => r.reset()); audio.engine({ ...o.race.player, v: o.race.player.v * 0.55 }, true); view.render(finale.dt, o); } return; }
+  if (mode === 'race') { if (!live) race.update(dt, input.read()); const P = race.player; rec.push(race); if (race.mode === 'trial' && !P.done && race.t > 0 && ghostRec.length < 14000) { const k = Math.floor(race.t * 10); if (k >= ghostRec.length / 4) ghostRec.push(+(P.progress).toFixed(1), +P.x.toFixed(2), +P.h.toFixed(1), +P.psi.toFixed(2)); } events(); audio.engine(P, P.state !== 'dead'); if (race.over) { over += dt; if (over > (P.done ? 2.6 : 1.4)) { over = 0; !race.online ? arrive(finish) : race.player.done ? arrive(netFinish) : watch(); } } else over = 0; }
   else if (mode === 'lobby') { if (!live) race.update(dt); race.crafts.forEach((c) => { c.events.length = 0; }); audio.engine(null, false); orbit = null; view.camMode = 1; }
   else if (mode === 'watch') { events(); audio.engine(watched, watched.state !== 'dead'); view.camMode = O.camera === 2 ? 0 : O.camera; watching(dt); }
   else if (mode === 'result') { if (race.online) netResult(); if (!live) race.update(dt, { steer: 0, gas: 1 }); race.crafts.forEach((c) => { c.events.length = 0; }); audio.engine(null, false); if (orbit?.spin) orbit.a += orbit.spin * dt; }
@@ -234,23 +259,24 @@ function frame(now) {
   view.render(dt, { orbit, ghost: g, watch: mode === 'watch' ? watched : null }); if (mode === 'race') { if (race.online) hud.tags(view); hud.update(dt, delta); hud.set('hf', O.fps ? Math.round(fpsA) + ' fps' : ''); }
 }
 function navigate(d) {
-  if (ui.hidden) return false; if (document.activeElement?.type === 'text' && (d === 'left' || d === 'right')) return false; if (d === 'back') { audio.sfx('back'); backFn?.(); return true; } const a = document.activeElement; if (d === 'ok') { if (a && ui.contains(a)) a.click(); return true; }
+  if (ui.hidden) return false; if (mode === 'photo' && photo?.key(d)) return true; if (document.activeElement?.type === 'text' && (d === 'left' || d === 'right')) return false; if (d === 'back') { audio.sfx('back'); backFn?.(); return true; } const a = document.activeElement; if (d === 'ok') { if (a && ui.contains(a)) a.click(); return true; }
   if (a?.type === 'range' && (d === 'left' || d === 'right')) { a.value = +a.value + (d === 'left' ? -0.1 : 0.1); a.dispatchEvent(new Event('input')); return true; }
   const all = [...ui.querySelectorAll('button,input')]; if (!a || !ui.contains(a)) { (ui.querySelector('[data-first]') || all[0])?.focus(); return true; } const r = a.getBoundingClientRect(), cx = r.x + r.width / 2, cy = r.y + r.height / 2; let best = null, bs = 1e9; for (const e of all) { if (e === a) continue; const q = e.getBoundingClientRect(), dx = q.x + q.width / 2 - cx, dy = q.y + q.height / 2 - cy, m = d === 'left' ? -dx : d === 'right' ? dx : d === 'up' ? -dy : dy, o = Math.abs(d === 'left' || d === 'right' ? dy : dx); if (m < 6) continue; const s = m + o * 2.2; if (s < bs) { bs = s; best = e; } } if (best) { best.focus(); best.scrollIntoView({ block: 'nearest' }); audio.sfx('move'); } return true;
 }
 async function boot() {
   setLang(O.lang); audio = new Audio(O); view = new View($('#gl')); view.setQuality(O.quality); input = new Input(O, padEl); hud = new Hud(hudEl); online = new Online({ screen, on, backBtn, esc, menu, mapPath, colors, help: (back) => how('lev', back, false), pickTrack, pickCup, netRace, leaveRace, toast, chat, watch: () => watch(), canWatch: () => rivals().length > 0, pilot: (i) => PILOTS[i] || PILOTS[1], fanfare: () => audio.sfx('finish'), toLobby: () => { mode = 'lobby'; audio.play('title'); }, get race() { return race; } }); apply(); view.onThunder = () => audio.sfx('thunder');
-  input.onNav = navigate; input.onBoost = () => { if (mode === 'race' && !paused && !auto && race.t > 0) race.player.tryBoost(); }; input.onPause = () => { if (mode === 'race' && !paused && !auto) pause(); else backFn?.(); }; input.onCam = () => { if (mode === 'race') { view.camMode = O.camera = (O.camera + 1) % 3; store(); } };
+  input.onNav = navigate; input.onBoost = () => { if (mode === 'race' && !paused && !auto && race.t > 0) race.player.tryBoost(); }; input.onPause = () => { if (mode === 'race' && !paused && !auto) pause(); else backFn?.(); }; input.onCam = () => { if (mode === 'photo' && photo?.live) photo.near(); if (mode === 'race') { view.camMode = O.camera = (O.camera + 1) % 3; store(); } };
   $('#pz').addEventListener('click', pause); $('#sayb').setAttribute('aria-label', t('say')); $('#sayb').addEventListener('click', () => sayPanel($('#sayp').hidden));
   const say = (v) => { online.say(v); sayPanel(false); }; document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-e]'); if (b) say(+b.dataset.e); }); addEventListener('keydown', (e) => { const m = /^Digit([1-5])$/.exec(e.code); if (m && !e.repeat && online.net && document.activeElement?.type !== 'text') say(m[1] - 1); });
   addEventListener('resize', () => view.resize()); const wake = () => audio.start(); addEventListener('pointerdown', wake); addEventListener('keydown', wake); addEventListener('contextmenu', (e) => { if (e.target.type !== 'text' && !e.target.classList?.contains('roomcode')) e.preventDefault(); });
   const back = () => { if (mode !== 'off') audio.hold(false); online.wake(); }, away = () => { pause(); audio.hold(true); }; document.addEventListener('visibilitychange', () => (document.hidden ? away() : back())); window.__pause = away; window.__resume = back; window.__back = () => { if (mode === 'race' && !paused && !auto) { pause(); return true; } if (backFn) { audio.sfx('back'); backFn(); return true; } return false; };
   $('#gl').addEventListener('webglcontextlost', (e) => { e.preventDefault(); setTimeout(() => location.reload(), 300); });
   if (document.fonts) await Promise.race([Promise.all([document.fonts.load('800 20px "Saira Condensed"'), document.fonts.load('600 20px "Saira Condensed"')]), new Promise((r) => setTimeout(r, 1500))]);
-  follow(() => busy || ['race', 'load', 'watch'].includes(mode) || !!online.net); window.__game = { get race() { return race; }, get mode() { return mode; }, get online() { return online; }, view, save, input }; await menu(true); reward(); requestAnimationFrame(frame);
+  follow(() => busy || ['race', 'load', 'watch', 'replay', 'photo'].includes(mode) || !!online.net); window.__game = { get race() { return race; }, get mode() { return mode; }, get online() { return online; }, get finale() { return finale; }, view, save, input }; await menu(true); reward(); requestAnimationFrame(frame);
   const q = new URLSearchParams(location.search), fd = +q.get('defi'), ft = +q.get('t') / 1000; if (q.has('defi')) { history.replaceState(null, '', location.pathname); if (fd === dayOf() && ft > 20 && ft < 1200) { save.rival = { day: fd, total: ft, name: cleanName(q.get('n')) }; store(); } challenge(); }
   const hash = () => { const s = location.hash.slice(1); if (!s.startsWith('fantome=')) return; history.replaceState(null, '', location.pathname); pending = s; openLink(); }; addEventListener('hashchange', hash); hash();
   window.__link = () => { const s = window.TramontaneNative?.link?.(); if (s) { pending = s; openLink(); } }; window.__link();
+  const text = window.TramontaneNative?.file?.(); if (text) progress(menu)(text); // a backup picked just before Android closed the game
   const code = cleanCode(q.get('salon')); if (code) { history.replaceState(null, '', location.pathname); online.entry('', code); }
 }
 boot();

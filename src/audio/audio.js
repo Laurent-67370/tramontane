@@ -29,6 +29,7 @@ export class Audio {
   sfx(k, v = 1) {
     switch (k) {
       case 'move': return this.tone(620, 760, 0.05, 0.07, 'triangle'); case 'ok': this.tone(520, 540, 0.09, 0.12, 'triangle'); return this.tone(780, 800, 0.16, 0.12, 'triangle', 0.06); case 'back': return this.tone(480, 330, 0.12, 0.1, 'triangle');
+      case 'shot': this.burst(3200, 1400, 0.05, 0.3); return this.burst(2400, 900, 0.07, 0.25, 1, 'bandpass', 0.09);
       case 'count': return this.tone(392, 392, 0.28, 0.22, 'triangle'); case 'go': this.tone(784, 784, 0.7, 0.24, 'triangle'); return this.burst(400, 3000, 0.7, 0.16);
       case 'boost': this.burst(300, 4200, 1.1, 0.5, 0.8); this.tone(90, 340, 0.6, 0.22, 'sawtooth'); return; case 'pad': this.tone(330, 990, 0.28, 0.13, 'sawtooth'); return this.burst(900, 4000, 0.35, 0.2);
       case 'charge': this.tone(660, 660, 0.12, 0.1); return this.tone(990, 990, 0.25, 0.1, 'sine', 0.09); case 'wall': this.burst(1800, 300, 0.32, Math.min(0.7, 0.2 + v / 60)); return this.tone(130, 45, 0.25, 0.3, 'square');
