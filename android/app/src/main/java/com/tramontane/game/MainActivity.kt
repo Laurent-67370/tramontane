@@ -34,6 +34,7 @@ import java.net.NetworkInterface
 class MainActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var updater: Updater
+    @Volatile private var link = ""
     private var mask = 0
     private var axisMask = 0
     private var ax = 0f
@@ -79,10 +80,24 @@ class MainActivity : Activity() {
             addJavascriptInterface(Bridge(), "TramontaneNative")
             loadUrl("https://appassets.androidplatform.net/assets/game/index.html")
         }
+        if (savedInstanceState == null) keep(intent)
         updater = Updater(this) { what, n, why -> runOnUiThread { js("window.__update && __update('$what',$n,${JSONObject.quote(why)})") } }
         setContentView(web)
         web.requestFocus()
         hideBars()
+    }
+
+    // tramontane://lien?... : a friend's run, handed over by the browser. The page checks its content.
+    private fun keep(i: Intent?) {
+        if (i == null || i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        val u = i.data ?: return
+        if (u.scheme == "tramontane") link = (u.encodedQuery ?: "").take(16000)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        keep(intent)
+        if (link != "") js("window.__link && __link()")
     }
 
     private fun hideBars() {
@@ -193,6 +208,10 @@ class MainActivity : Activity() {
             val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
             runOnUiThread { startActivity(Intent.createChooser(send, null)) }
         }
+
+        /** The link the game was opened with, once. */
+        @JavascriptInterface
+        fun link(): String { val l = link; link = ""; return l }
 
         // Updates the game itself; the page is told how it goes (see update.js).
         @JavascriptInterface

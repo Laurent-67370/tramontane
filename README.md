@@ -44,8 +44,9 @@ Si l'image saccade, passez « Qualité d'image » sur « Légère » dans les op
 - **Championnat :** une coupe de 4 manches contre 19 pilotes.
 - **Course libre :** 3 tours sur le circuit de votre choix.
 - **Élimination :** 6 pilotes, 5 tours. À la fin de chaque tour, la dernière machine sort ; il n'en reste qu'une à l'arrivée. Une machine détruite compte comme la sortie du tour.
-- **Contre-la-montre :** seul contre votre fantôme.
-- **Défi du jour :** chaque jour, un circuit et une machine imposés, les mêmes pour tout le monde. Essais illimités contre votre meilleur fantôme du jour ; le jeu compte aussi les jours de suite. **Partager** envoie votre temps avec un lien : à l'ouverture dans un navigateur, il devient le temps à battre.
+- **Contre-la-montre :** seul contre votre fantôme, ou contre celui d'un ami.
+- **Défi du jour :** chaque jour, un circuit et une machine imposés, les mêmes pour tout le monde. Essais illimités contre votre meilleur fantôme du jour ; le jeu compte aussi les jours de suite. **Partager** envoie votre course avec un lien valable le jour même.
+- **Fantôme à partager :** après un contre-la-montre ou un défi, **Partager** crée un lien qui contient votre meilleure course. Votre ami court contre votre machine, dans le navigateur ou dans l'APK (**Ouvrir dans l'application**, à partir de la 1.21). Rien n'est envoyé à un serveur : la course est dans le lien.
 - **En ligne :** jusqu'à 8 joueurs.
 
 ## Circuits et machines
@@ -127,6 +128,7 @@ node tools/duel.mjs shots            # messages, écarts et spectateur
 node tools/duo.mjs shots             # salon Duel, limité à deux
 node tools/elim.mjs shots            # mode Élimination, seul et en ligne
 node tools/daily.mjs shots           # défi du jour et partage
+node tools/ghost.mjs shots           # fantôme partagé
 node tools/version.mjs shots         # avertissement de version dans le salon
 node tools/update.mjs shots          # mise à jour proposée au menu, puis ses étapes
 node tools/screens.mjs shots         # mise en page sur 13 tailles d'écran
