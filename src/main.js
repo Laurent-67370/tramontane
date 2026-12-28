@@ -1,5 +1,5 @@
 import { Track } from './sim/track.js'; import { TRACKS, CUPS } from './sim/tracks.js'; import { Race, POINTS, FIELD } from './sim/race.js'; import { CRAFTS } from './sim/craft.js';
-import { View } from './view/view.js'; import { Audio } from './audio/audio.js'; import { Input } from './ui/input.js'; import { Hud } from './ui/hud.js'; import { save, store, time } from './ui/save.js'; import { Online, sayBar } from './ui/online.js'; import { newer, update } from './ui/update.js'; import { cleanCode } from './net/net.js'; import { t, pick, setLang, craftDesc, ord, LANGS, TRACK_NAMES, CUP_NAMES, CRAFT_TEXT } from './ui/i18n.js';
+import { View } from './view/view.js'; import { Audio } from './audio/audio.js'; import { Input } from './ui/input.js'; import { Hud } from './ui/hud.js'; import { save, store, time } from './ui/save.js'; import { Online, sayBar } from './ui/online.js'; import { newer, update, follow } from './ui/update.js'; import { cleanCode } from './net/net.js'; import { t, pick, setLang, craftDesc, ord, LANGS, TRACK_NAMES, CUP_NAMES, CRAFT_TEXT } from './ui/i18n.js';
 
 const $ = (s) => document.querySelector(s), O = save.opt, ui = $('#ui'), hudEl = $('#hud'), padEl = $('#pad'), ASSIST = [0.12, 0.55, 0.85];
 const PILOTS = ['', 'Yann Kerbrat', 'Inès Falaise', 'Otto Brandt', 'Mei Sakura', 'Tomas Reyes', 'Awa Diallo', 'Lars Holm', 'Nadia Sorel', 'Bruno Costa', 'Zoé Marchal', 'Ivan Petrov', 'Kofi Mensah', 'Elsa Lindqvist', 'Hugo Vidal', 'Priya Nair', 'Marco Bellini', 'Salma Haddad', 'Finn O’Dea', 'Clara Weiss'];
@@ -29,8 +29,8 @@ async function menu(first) {
 }
 // A newer version is out: one button on the title screen.
 async function offer(tries = 2) {
-  const v = await newer(); if (v === null && tries) setTimeout(() => mode === 'menu' && offer(tries - 1), 15000); const h = ui.className === 'home' && ui.querySelector('header'); if (!v || !h || ui.querySelector('.upd')) return; const b = document.createElement('button'), app = !!window.TramontaneNative; b.className = 'upd'; b.dataset.u = '';
-  b.innerHTML = `<span>${t('version')} ${v} ${t('updNew')}</span><b>${t('updGo')}</b>`; ui.append(b); on('[data-u]', () => { if (app) b.firstChild.textContent = t('updDl'); update(); });
+  const v = await newer(); if (v === null && tries) setTimeout(() => mode === 'menu' && offer(tries - 1), 15000); const h = ui.className === 'home' && ui.querySelector('header'); if (!v || !h || ui.querySelector('.upd')) return; const b = document.createElement('button'); b.className = 'upd'; b.dataset.u = '';
+  b.innerHTML = `<span>${t('version')} ${v} ${t('updNew')}</span><b>${t('updGo')}</b>`; ui.append(b); on('[data-u]', () => { b.remove(); update(); });
 }
 function demo() { orbit = null; grid({ mode: 'demo', level: 1, craft: Math.random() * 4 | 0, laps: 99, seed: Date.now() % 9999 }); race.t = -0.01; for (let i = 0; i < 900; i++) race.tick(1 / 120); demoCam = 0; }
 const levels = () => `<div class="seg" role="group" aria-label="${t('level')}">${[0, 1, 2].map((l) => `<button data-l="${l}" aria-pressed="${save.level === l}">${t('l' + l)}</button>`).join('')}</div>`;
@@ -180,7 +180,7 @@ async function boot() {
   const back = () => { audio.hold(false); online.wake(); }, away = () => { pause(); audio.hold(true); }; document.addEventListener('visibilitychange', () => (document.hidden ? away() : back())); window.__pause = away; window.__resume = back; window.__back = () => { if (mode === 'race' && !paused && !auto) { pause(); return true; } if (backFn) { audio.sfx('back'); backFn(); return true; } return false; };
   $('#gl').addEventListener('webglcontextlost', (e) => { e.preventDefault(); setTimeout(() => location.reload(), 300); });
   if (document.fonts) await Promise.race([Promise.all([document.fonts.load('800 20px "Saira Condensed"'), document.fonts.load('600 20px "Saira Condensed"')]), new Promise((r) => setTimeout(r, 1500))]);
-  window.__game = { get race() { return race; }, get mode() { return mode; }, get online() { return online; }, view, save, input }; await menu(true); requestAnimationFrame(frame);
+  follow(() => busy || ['race', 'load', 'watch'].includes(mode) || !!online.net); window.__game = { get race() { return race; }, get mode() { return mode; }, get online() { return online; }, view, save, input }; await menu(true); requestAnimationFrame(frame);
   const code = cleanCode(new URLSearchParams(location.search).get('salon')); if (code) { history.replaceState(null, '', location.pathname); online.entry('', code); }
 }
 boot();

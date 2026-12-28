@@ -32,6 +32,7 @@ import java.net.NetworkInterface
 /** Hosts the game (bundled, fully offline) and adds controllers, haptics and Back. */
 class MainActivity : Activity() {
     private lateinit var web: WebView
+    private lateinit var updater: Updater
     private var mask = 0
     private var axisMask = 0
     private var ax = 0f
@@ -77,6 +78,7 @@ class MainActivity : Activity() {
             addJavascriptInterface(Bridge(), "TramontaneNative")
             loadUrl("https://appassets.androidplatform.net/assets/game/index.html")
         }
+        updater = Updater(this) { what, percent -> runOnUiThread { js("window.__update && __update('$what',$percent)") } }
         setContentView(web)
         web.requestFocus()
         hideBars()
@@ -104,9 +106,11 @@ class MainActivity : Activity() {
         super.onResume()
         web.onResume()
         js("window.__resume && __resume()")
+        updater.resumed()
     }
 
     override fun onDestroy() {
+        updater.close()
         web.destroy()
         super.onDestroy()
     }
@@ -189,11 +193,18 @@ class MainActivity : Activity() {
             runOnUiThread { startActivity(Intent.createChooser(send, null)) }
         }
 
-        // Downloads the latest APK in the browser. Not left to other apps, which may
+        // Updates the game itself; the page is told how it goes (see update.js).
+        @JavascriptInterface
+        fun update() = runOnUiThread { updater.start() }
+
+        @JavascriptInterface
+        fun install() = runOnUiThread { updater.install() }
+
+        // Fallback: downloads the latest APK in the browser. Not left to other apps, which may
         // claim github.com links and only show the page.
         @JavascriptInterface
-        fun update() {
-            val apk = Uri.parse("https://github.com/Laurent-67370/tramontane/releases/download/apk/tramontane.apk")
+        fun browse() {
+            val apk = Uri.parse(Updater.APK)
             runOnUiThread {
                 try {
                     startActivity(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_BROWSER).setData(apk).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
