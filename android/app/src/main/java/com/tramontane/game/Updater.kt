@@ -32,6 +32,12 @@ class Updater(private val act: Activity, private val tell: (String, Int, String)
     private val file = File(File(act.cacheDir, "update").apply { mkdirs() }, "tramontane.apk")
     private val action = act.packageName + ".INSTALL_STATUS"
     private var asking = false
+    private var opened = false
+    private val prefs = act.getSharedPreferences("updater", 0)
+
+    // Xiaomi's Android aborts installations asked for by an app, whatever the player answers, but
+    // its ordinary installer works. Any other phone that aborted once is treated the same way.
+    private val plain get() = Build.MANUFACTURER.lowercase() in setOf("xiaomi", "redmi", "poco") || prefs.getBoolean("plain", false)
     @Volatile private var busy = false
     @Volatile private var session = -1
 
@@ -45,7 +51,7 @@ class Updater(private val act: Activity, private val tell: (String, Int, String)
                     try { act.startActivity(ask!!); tell("confirm", 0, "") } catch (e: Exception) { failed("fail", e.message) }
                 }
                 PackageInstaller.STATUS_SUCCESS -> Unit // the game has already been closed
-                PackageInstaller.STATUS_FAILURE_ABORTED -> failed("cancel", why(i))
+                PackageInstaller.STATUS_FAILURE_ABORTED -> { prefs.edit().putBoolean("plain", true).apply(); failed("cancel", why(i)) }
                 else -> failed("fail", why(i))
             }
         }
@@ -67,6 +73,7 @@ class Updater(private val act: Activity, private val tell: (String, Int, String)
         val uri = FileProvider.getUriForFile(act, act.packageName + ".update", file)
         try {
             act.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+            opened = true
             tell("confirm", 0, "")
         } catch (e: Exception) { Log.w("Updater", e); failed("fail", e.message) }
     }
@@ -83,8 +90,9 @@ class Updater(private val act: Activity, private val tell: (String, Int, String)
         } catch (e: ActivityNotFoundException) { tell("fail", 0, "") }
     }
 
-    /** Back from the settings page. */
+    /** Back from the settings page, or from the installer without having installed. */
     fun resumed() {
+        if (opened) { opened = false; failed("cancel", "") }
         if (!asking) return
         asking = false
         if (act.packageManager.canRequestPackageInstalls()) download() else tell("refused", 0, "")
@@ -132,6 +140,7 @@ class Updater(private val act: Activity, private val tell: (String, Int, String)
 
     fun install() {
         if (busy || !file.exists()) return
+        if (plain) return open()
         busy = true
         thread {
             val pi = act.packageManager.packageInstaller
