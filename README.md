@@ -6,7 +6,7 @@ Jeu de course antigravité en 3D, pour Android et navigateur, seul ou jusqu'à 8
 
 ![Quatre circuits : calanque, ville de nuit, forêt d'automne et banquise](docs/apercu.jpg)
 
-- **12 circuits** dans 6 univers, avec tremplins, vrilles et bords ouverts
+- **16 circuits** dans 8 univers, avec tremplins, vrilles et bords ouverts
 - **4 aérolames** au caractère différent
 - **20 machines** en piste et 3 niveaux : Mousse, Skipper, Cap-hornier
 - **Championnat, course libre et contre-la-montre** avec fantôme
@@ -56,6 +56,7 @@ Si l'image saccade, passez « Qualité d'image » sur « Légère » dans les op
 | **Brise** | Calanques d'Azur | Canyon d'Ocre | Haute-Ville | Val d'Automne |
 | **Rafale** | Banquise | Mer de Nuages | Côte des Phares | La Grande Faille |
 | **Tempête** | Boulevard des Pluies | Crêtes d'Ambre | Nuit Polaire | Œil du Cyclone |
+| **Ouragan** | Grand Erg | La Fournaise | Oasis de Minuit | Caldeira |
 
 | Aérolame | Caractère |
 |---|---|

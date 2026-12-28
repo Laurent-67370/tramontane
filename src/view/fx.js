@@ -32,10 +32,10 @@ export class Ribbon {
 }
 export class Weather { // particles in a box that wraps around the camera
   constructor(scene, mood) {
-    const kind = mood.rain ? 'rain' : mood.snow ? 'snow' : mood.dust ? 'dust' : mood.leaves ? 'leaves' : 'air', n = { rain: 1500, snow: 900, dust: 260, leaves: 220, air: 150 }[kind], p = new Float32Array(n * 6), e = new Float32Array(n * 2);
+    const kind = mood.rain ? 'rain' : mood.ember ? 'ember' : mood.snow ? 'snow' : mood.dust ? 'dust' : mood.leaves ? 'leaves' : 'air', n = { rain: 1500, ember: 420, snow: 900, dust: 260, leaves: 220, air: 150 }[kind], p = new Float32Array(n * 6), e = new Float32Array(n * 2);
     for (let i = 0; i < n; i++) { const q = [Math.random(), Math.random(), Math.random()]; p.set(q, i * 6); p.set(q, i * 6 + 3); e[i * 2 + 1] = 1; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('e', new THREE.BufferAttribute(e, 1));
-    const c = { rain: [0.55, 0.7, 0.85, 0.3], snow: [1, 1, 1, 0.8], dust: [1, 0.8, 0.55, 0.32], leaves: [1, 0.55, 0.16, 0.8], air: [1, 1, 1, 0.26] }[kind]; this.fall = new THREE.Vector3(3, { rain: -44, snow: -5, dust: -0.5, leaves: -2.4, air: 0 }[kind], 2); this.min = { rain: 0.026, snow: 0.012, dust: 0.01, leaves: 0.03, air: 0.012 }[kind];
+    const c = { rain: [0.55, 0.7, 0.85, 0.3], ember: [3.4, 1.1, 0.25, 0.85], snow: [1, 1, 1, 0.8], dust: [1, 0.8, 0.55, 0.32], leaves: [1, 0.55, 0.16, 0.8], air: [1, 1, 1, 0.26] }[kind]; this.fall = new THREE.Vector3(3, { rain: -44, ember: 3.2, snow: -5, dust: -0.5, leaves: -2.4, air: 0 }[kind], 2); this.min = { rain: 0.026, ember: 0.011, snow: 0.012, dust: 0.01, leaves: 0.03, air: 0.012 }[kind];
     this.u = { o: { value: new THREE.Vector3() }, d: { value: new THREE.Vector3() }, c: { value: new THREE.Vector4(...c) }, cp: { value: new THREE.Vector3() } }; this.off = new THREE.Vector3(); this.last = new THREE.Vector3();
     this.m = new THREE.LineSegments(g, new THREE.ShaderMaterial({ uniforms: this.u, transparent: true, depthWrite: false, vertexShader: 'attribute float e; uniform vec3 o,d,cp; varying float a; void main(){ vec3 b=vec3(90.,46.,90.); vec3 q=mod(position*b+o-cp,b)-b*.5; float r=length(q); a=smoothstep(45.,18.,r)*smoothstep(3.,9.,r); gl_Position=projectionMatrix*viewMatrix*vec4(cp+q+d*e,1.); }', fragmentShader: 'uniform vec4 c; varying float a; void main(){ gl_FragColor=vec4(c.rgb,c.a*a); }' })); this.m.frustumCulled = false; this.m.renderOrder = 6; scene.add(this.m);
   }

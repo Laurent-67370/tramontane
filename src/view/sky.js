@@ -25,7 +25,7 @@ export function bakeSky(renderer, m, w = 4096) {
       c+=sunC*(pow(sd,6.)*.16*(1.-d.y)+pow(sd,60.)*.35+pow(sd,900.)*1.2)*(1.-night*.7);
       if(stars>0.){ vec3 q=d*170.; vec2 g=vec2(az*cos(el)*150.,el*150.); vec2 i=floor(g); float h=h1(i); vec2 o=fract(g)-.5-.3*vec2(h1(i+3.)-.5,h1(i+5.)-.5);
         c+=stars*step(.93,h)*smoothstep(.13,.0,length(o))*pow(h1(i+9.),3.)*vec3(.9,.95,1.1)*2.*smoothstep(.02,.3,d.y);
-        float mw=f(vec2(az*3.+d.y*4.,d.y*9.)); c+=stars*vec3(.10,.11,.17)*smoothstep(.5,.8,mw)*exp(-pow((d.y-.45-.25*sin(az+1.))*3.4,2.)); }
+        float mw=f(d.xz*5.+vec2(d.y*4.,d.y*9.)); c+=stars*vec3(.10,.11,.17)*smoothstep(.5,.8,mw)*exp(-pow((d.y-.45-.25*sin(az+1.))*3.4,2.)); }
       if(aurora>0.){ for(int k=0;k<3;k++){ float fk=float(k); float w=.24+.13*fk+.07*sin(az*3.+fk*2.)+.035*sin(az*9.+fk*5.)+.05*(n2(vec2(az*9.,fk*9.))-.5);
         float y=d.y-w; float ray=.45+.75*n2(vec2(az*230.,fk*20.+3.)); float a=smoothstep(-.012,.012,y)*exp(-max(y,0.)*7.5)*ray*(.45+.7*n2(vec2(az*14.+fk*30.,1.)));
         c+=aurora*a*mix(vec3(.08,1.,.5),vec3(.45,.2,.95),smoothstep(0.,.3,y))*.75; } }

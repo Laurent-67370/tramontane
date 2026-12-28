@@ -1,4 +1,4 @@
-// Twelve original circuits. points: [x, z, altitude] with x/z in hundreds of
+// Sixteen original circuits. points: [x, z, altitude] with x/z in hundreds of
 // metres. Features use `at` as a fraction of the lap and `len` in metres.
 const pad = (at, x = 0) => ({ type: 'pad', at, x });
 const repair = (at, len = 170) => ({ type: 'repair', at, len });
@@ -35,9 +35,19 @@ export const TRACKS = [
     features: [repair(0.012), pad(0.06), rough(0.13, 200, 1), gap(0.25), pad(0.34, -0.4), open(0.42, 170), rough(0.52, 180, -1), pad(0.63), roll(0.69, 380), pad(0.92, 0.4)] },
   { id: 'cyclone', biome: 'nuages', mood: 'orage', half: 16, points: [[0, 0, 70], [0, -7, 74], [4, -10, 98], [9, -8, 124], [8, -3, 136], [12, 0, 126], [17, -3, 110], [21, 0, 94], [20, 6, 82], [15, 7, 90], [13, 12, 82], [7, 13, 72], [6, 8, 78], [2, 6, 72]],
     features: [repair(0.012), pad(0.06), roll(0.135, 400), open(0.27, 180), pad(0.35, 0.4), gap(0.43), roll(0.555, 380, -1), pad(0.65), gap(0.76), narrow(0.83, 220, 11), pad(0.95)] },
+
+  { id: 'dunes', biome: 'desert', mood: 'jour', half: 17, points: [[0, 0, 20], [0, -7, 22], [3, -12, 34], [8, -13, 46], [11, -9, 36], [10, -4, 28], [14, -1, 34], [19, -3, 46], [22, 1, 38], [20, 6, 28], [15, 8, 22], [11, 5, 26], [7, 8, 32], [2, 6, 24]],
+    features: [repair(0.012), pad(0.06), gap(0.15), rough(0.25, 200, 1), pad(0.33, -0.4), open(0.42, 180), pad(0.5, 0.4), gap(0.6), rough(0.7, 180, -1), pad(0.8), narrow(0.87, 220, 11), pad(0.95, -0.4)] },
+  { id: 'fournaise', biome: 'volcan', mood: 'braise', half: 16, points: [[0, 0, 30], [-1, -6, 34], [-5, -9, 50], [-10, -8, 70], [-12, -3, 84], [-17, -2, 92], [-20, -7, 80], [-25, -5, 62], [-25, 1, 46], [-20, 4, 36], [-15, 3, 44], [-12, 8, 52], [-6, 9, 40], [-2, 6, 30]],
+    features: [repair(0.012), pad(0.06), narrow(0.14, 220, 11), gap(0.24), pad(0.33, 0.4), roll(0.44, 380), rough(0.53, 180, 1), open(0.6, 180), pad(0.68, -0.4), gap(0.78), pad(0.94)] },
+  { id: 'mirage', biome: 'desert', mood: 'nuit', half: 16, points: [[0, 0, 22], [1, -7, 24], [6, -9, 40], [7, -14, 56], [12, -16, 64], [16, -12, 54], [14, -7, 42], [18, -3, 32], [23, -4, 26], [25, 1, 22], [21, 5, 30], [15, 3, 42], [11, 7, 34], [5, 6, 24]],
+    features: [repair(0.012), pad(0.06, 0.4), rough(0.14, 180, -1), gap(0.23), pad(0.32), open(0.39, 180), roll(0.5, 380, -1), pad(0.6, -0.4), narrow(0.67, 220, 11), gap(0.76), rough(0.84, 180, 1), pad(0.94)] },
+  { id: 'caldeira', biome: 'volcan', mood: 'nuit', half: 15, points: [[0, 0, 40], [0, -7, 44], [-4, -11, 64], [-2, -16, 86], [-7, -19, 104], [-12, -17, 118], [-12, -11, 106], [-17, -8, 92], [-22, -10, 78], [-25, -5, 64], [-22, 0, 54], [-17, -1, 66], [-13, 4, 74], [-8, 3, 58], [-4, 6, 44]],
+    features: [repair(0.012), pad(0.05), gap(0.13), narrow(0.2, 220, 10), pad(0.29, 0.4), roll(0.36, 380), open(0.45, 180), pad(0.52, -0.4), gap(0.6), rough(0.67, 180, 1), roll(0.75, 380, -1), gap(0.85), pad(0.95)] },
 ];
 export const CUPS = [
   { id: 'brise', tracks: [0, 1, 2, 3] },
   { id: 'rafale', tracks: [4, 5, 6, 7] },
   { id: 'tempete', tracks: [8, 9, 10, 11] },
+  { id: 'ouragan', tracks: [12, 13, 14, 15] },
 ];

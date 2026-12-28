@@ -1,6 +1,7 @@
 // Online championship with two browsers through the local link: node tools/cup.mjs <outdir>
 import { chromium } from 'playwright'; import { createServer } from 'node:http'; import { readFileSync, existsSync, mkdirSync } from 'node:fs'; import { extname } from 'node:path';
 import { CUPS, TRACKS } from '../src/sim/tracks.js';
+const CUP = +(process.env.CUP || 1); // CUP=3: fourth cup
 // Parts: cup (default) or single (stop the cup, single race, rematch).
 const out = process.argv[2] || 'shots', part = process.argv[3] || 'cup', PORT = part === 'cup' ? 9140 : 9141, LIVE = process.env.LIVE; mkdirSync(out, { recursive: true }); const MT = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 const srv = createServer((q, s) => { const u = q.url.split('?')[0], f = 'dist' + (u === '/' ? '/index.html' : u); if (!existsSync(f)) { s.statusCode = 404; return s.end(); } s.setHeader('content-type', MT[extname(f)] || 'application/octet-stream'); s.end(readFileSync(f)); }).listen(0);
@@ -9,12 +10,12 @@ const b = await chromium.launch({ proxy: LIVE && process.env.HTTPS_PROXY ? { ser
 const mk = async (name) => { const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, locale: 'fr-FR' })).newPage(); p.setDefaultTimeout(45000); p.on('pageerror', (e) => errs.push(name + ' ' + e.stack)); await p.addInitScript(([n, live, pp]) => { localStorage.setItem('tramontane1', JSON.stringify({ name: n, opt: { quality: 'low', music: 0 } })); if (!live) { window.__relay = ''; window.__peerOpts = { host: '127.0.0.1', port: pp, path: '/', secure: false, config: { iceServers: [] } }; } }, [name, !!LIVE, PORT]); await p.goto(LIVE || `http://localhost:${srv.address().port}/`); await tap(p, '[data-k=net]'); return p; };
 const tap = async (p, s) => { await p.waitForSelector(s + ':not([disabled])'); await p.evaluate((q) => document.querySelector(q).click(), s); }, shot = (p, n) => p.screenshot({ path: `${out}/${n}.png` });
 const [A, B] = await Promise.all([mk('Lolo'), mk('Nath')]); await tap(A, '[data-n=c]'); const code = await (await A.waitForSelector('.roomcode')).textContent(); await B.fill('#code', code); await tap(B, '[data-n=j]'); await A.waitForFunction(() => document.querySelectorAll('.lobby li').length === 2);
-await shot(A, 'lobby-one'); await tap(A, '[data-md=cup]'); await tap(A, '[data-cup]'); await tap(A, '[data-c="1"]'); await B.waitForFunction(() => /Coupe Rafale/.test(document.querySelector('.lobby')?.textContent)); await shot(A, 'lobby-cup'); check(await A.evaluate(() => [...document.querySelectorAll('.lobby>*')].every((e) => e.scrollHeight <= e.clientHeight + 1 && [...e.querySelectorAll('button')].every((q) => q.getBoundingClientRect().right <= e.getBoundingClientRect().right))), 'salon sans défilement');
+await shot(A, 'lobby-one'); await tap(A, '[data-md=cup]'); await tap(A, '[data-cup]'); await tap(A, `[data-c="${CUP}"]`); await B.waitForFunction((n) => document.querySelector('.lobby')?.textContent.includes(n), ['Brise', 'Rafale', 'Tempête', 'Ouragan'][CUP]); await shot(A, 'lobby-cup'); check(await A.evaluate(() => [...document.querySelectorAll('.lobby>*')].every((e) => e.scrollHeight <= e.clientHeight + 1 && [...e.querySelectorAll('button')].every((q) => q.getBoundingClientRect().right <= e.getBoundingClientRect().right))), 'salon sans défilement');
 const race = async (track, first) => { // `first`: 0 host wins, 1 guest wins
   await Promise.all([A, B].map((p) => p.waitForFunction((k) => __game.mode === 'race' && __game.race.t > 0.3 && __game.race.track.def.id === k, track)));
   await Promise.all([A, B].map((p, i) => p.evaluate((k) => { const r = __game.race, P = r.player; P.lap = r.laps - 1; P.s = r.track.length - 200 - k * 90; P.x = 0; P.h = 0; P.state = 'run'; P.v = 120; }, i === first ? 0 : 1))); await Promise.all([A, B].map((p) => p.waitForFunction(() => __game.mode === 'result')));
 }, table = (p) => p.evaluate(() => JSON.stringify(__game.online.net.room.tour));
-await tap(A, '[data-go]'); const ids = CUPS[1].tracks.map((i) => TRACKS[i].id);
+await tap(A, '[data-go]'); const ids = CUPS[CUP].tracks.map((i) => TRACKS[i].id);
 if (part === 'cup') {
 let want = [0, 0];
 for (let k = 0; k < 4; k++) {

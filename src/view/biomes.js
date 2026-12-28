@@ -42,4 +42,18 @@ export const BIOMES = {
       orage: { zen: '#141b2c', hor: '#56627a', sun: '#b9c8e8', sunI: 1.3, el: 50, az: 120, cloud: 0.82, cl: '#6d7890', cs: '#1b2232', fog: 0.0005, env: 1.0, rain: 0.6, storm: 1, night: 0.5 },
     },
   },
+  desert: {
+    ground: { low: '#c99a62', high: '#dcb27a', steep: '#c08a52', veg: '#8f7c48', vegAmt: 0.04, sand: 1 }, water: { deep: '#0a4a55', shallow: '#35b5a4', calm: 1 }, road: '#7a7672',
+    moods: {
+      jour: { zen: '#1f62b4', hor: '#e6d3b0', sun: '#fff0d2', sunI: 4.1, el: 36, az: 235, cloud: 0.2, cl: '#fff8ec', cs: '#b9ab9c', fog: 0.00026, env: 0.75, dust: 1 },
+      nuit: { zen: '#060f2a', hor: '#3a3558', sun: '#b8ccff', sunI: 1.15, el: 34, az: 140, cloud: 0.14, cl: '#4a4668', cs: '#12162c', fog: 0.0003, env: 1.15, stars: 1, night: 1 },
+    },
+  },
+  volcan: {
+    ground: { low: '#2b2826', high: '#453c38', steep: '#352d2b', veg: '#5a4238', vegAmt: 0.3, lava: 1 }, lava: 1, road: '#676a72',
+    moods: {
+      braise: { zen: '#2c2a44', hor: '#b0593a', sun: '#ffa468', sunI: 3.2, el: 16, az: 40, cloud: 0.62, cl: '#d98a62', cs: '#3a2c38', fog: 0.00036, env: 1.5, ember: 1 },
+      nuit: { zen: '#0a0b16', hor: '#5e2a20', sun: '#d8b0a8', sunI: 1.5, el: 42, az: 80, cloud: 0.66, cl: '#4a2c30', cs: '#1a1218', fog: 0.0004, env: 2.1, night: 1, ember: 1, storm: 1 },
+    },
+  },
 };
