@@ -4,23 +4,26 @@ Jeu de course antigravité en 3D, pour Android et navigateur, seul ou jusqu'à 8
 
 **[Jouer dans le navigateur](https://laurent-67370.github.io/tramontane/)** · **[Télécharger l'APK Android](https://github.com/Laurent-67370/tramontane/releases/tag/apk)**
 
-![Quatre circuits : calanque, ville de nuit, forêt d'automne et banquise](docs/apercu.jpg)
+![Six circuits : calanque, ville de nuit, forêt d'automne, banquise, désert et volcan](docs/apercu.jpg)
+
+[Installer](#installer) · [Commandes](#commandes) · [Modes de jeu](#modes-de-jeu) · [Circuits et machines](#circuits-et-machines) · [Jouer en ligne](#jouer-en-ligne) · [Développer](#développer)
 
 - **16 circuits** dans 8 univers, avec tremplins, vrilles et bords ouverts, à courir dans les deux sens
 - **5 aérolames** au caractère différent, dont une à débloquer
 - **20 machines** en piste et 3 niveaux : Mousse, Skipper, Cap-hornier
 - **Gabian**, le goéland du port, explique les niveaux, les modes et les mots du bord
-- **Championnat, course libre et contre-la-montre** avec fantôme
+- **5 façons de jouer seul :** championnat, course libre, élimination, contre-la-montre avec fantôme et Défi du jour
 - **Ralenti d'arrivée** sous trois angles et **photo souvenir** à envoyer
 - **Sauvegarde** de la progression dans un fichier
-- **Multijoueur en ligne** : course simple ou championnat, chacun pour soi ou en équipe, podium et revanche
-- **Le Souffle** : l'aspiration derrière un rival recharge vos poussées
+- **Multijoueur en ligne :** course simple, championnat ou élimination, chacun pour soi ou en équipe, avec revanche et historique des duels
+- **19 couleurs** à débloquer
+- **Le Souffle :** l'aspiration derrière un rival recharge vos poussées
 - Français, anglais, japonais ; filtre télé cathodique
 - Sans publicité ni compte. L'APK se joue hors ligne, sauf le multijoueur ; avec Internet, le menu demande seulement à GitHub s'il existe une nouvelle version
 
 ## Installer
 
-**Android (8 ou plus récent) :** ouvrez [`tramontane.apk`](https://github.com/Laurent-67370/tramontane/releases/tag/apk) sur le téléphone et autorisez l'installation. Pour mettre à jour, touchez **Mettre à jour** quand le menu signale une nouvelle version, et le jeu télécharge puis installe lui-même la nouvelle version (à partir de la 1.16). La première fois, Android demande d'autoriser Tramontane à installer des applications ; il peut aussi demander une confirmation (toujours sur Xiaomi, Redmi et POCO). Si l'installation n'aboutit pas, touchez **Installer** dans le message du jeu. Le jeu se ferme ensuite : rouvrez-le, les records sont conservés. L'installation attend toujours la fin d'une course ou la sortie d'un salon.
+**Android (8 ou plus récent) :** ouvrez [`tramontane.apk`](https://github.com/Laurent-67370/tramontane/releases/tag/apk) sur le téléphone et autorisez l'installation. Pour mettre à jour, touchez **Mettre à jour** quand le menu signale une nouvelle version : le jeu télécharge puis installe lui-même la nouvelle version. La première fois, Android demande d'autoriser Tramontane à installer des applications ; il peut aussi demander une confirmation (toujours sur Xiaomi, Redmi et POCO). Si l'installation n'aboutit pas, touchez **Installer** dans le message du jeu. Le jeu se ferme ensuite : rouvrez-le, les records sont conservés. L'installation attend toujours la fin d'une course ou la sortie d'un salon.
 
 **Quitter :** le bouton **Quitter** du menu (ou la touche retour, ou Échap) ferme l'application Android. Dans un navigateur, le jeu s'arrête et, si l'onglet ne peut pas se fermer tout seul, il vous dit de le fermer.
 
@@ -49,11 +52,16 @@ Si l'image saccade, passez « Qualité d'image » sur « Légère » dans les op
 - **Championnat :** une coupe de 4 manches contre 19 pilotes.
 - **Course libre :** 3 tours sur le circuit de votre choix.
 - **Élimination :** 6 pilotes, 5 tours. À la fin de chaque tour, la dernière machine sort ; il n'en reste qu'une à l'arrivée. Une machine détruite compte comme la sortie du tour.
-- **À l'envers :** le bouton du même nom, au choix du circuit ou de la coupe, inverse le sens de la course, seul ou en ligne. Chaque sens a ses propres records. Une coupe gagnée à l'envers compte aussi pour les couleurs et pour Alizé. En ligne, tous les joueurs doivent avoir la même version. Le Défi du jour reste dans le sens normal.
 - **Contre-la-montre :** seul contre votre fantôme, ou contre celui d'un ami.
-- **Défi du jour :** chaque jour, un circuit et une machine imposés, les mêmes pour tout le monde. Essais illimités contre votre meilleur fantôme du jour ; le jeu compte aussi les jours de suite. **Partager** envoie votre course avec un lien valable le jour même.
-- **Fantôme à partager :** après un contre-la-montre ou un défi, **Partager** crée un lien qui contient votre meilleure course. Votre ami court contre votre machine, dans le navigateur ou dans l'APK (**Ouvrir dans l'application**, à partir de la 1.21). Rien n'est envoyé à un serveur : la course est dans le lien.
-- **En ligne :** jusqu'à 8 joueurs.
+- **Défi du jour :** chaque jour, un circuit et une machine imposés, les mêmes pour tout le monde. Essais illimités contre votre meilleur fantôme du jour ; le jeu compte aussi les jours de suite. **Partager** envoie votre course ; le lendemain, le lien reste jouable en contre-la-montre.
+- **Fantôme à partager :** après un contre-la-montre ou un défi, **Partager** crée un lien qui contient votre meilleure course. Votre ami court contre votre machine, dans le navigateur ou dans l'APK (**Ouvrir dans l'application**). Rien n'est envoyé à un serveur : la course est dans le lien.
+- **En ligne :** jusqu'à 8 joueurs, voir [Jouer en ligne](#jouer-en-ligne).
+
+### À l'envers
+
+![Choix du circuit, avec le bouton À l'envers et une flèche orange sur chaque plan](docs/envers.jpg)
+
+Le bouton **À l'envers**, au choix du circuit ou de la coupe, inverse le sens de la course, seul ou en ligne. Une flèche orange sur chaque plan montre le sens. Chaque sens a ses propres records et fantômes. Une coupe gagnée à l'envers compte aussi pour les couleurs et pour Alizé. Le Défi du jour reste dans le sens normal.
 
 ### Ralenti et photo
 
@@ -84,6 +92,10 @@ Le niveau ne change que les rivaux ; votre machine garde les mêmes performances
 | **Tempête** | Boulevard des Pluies | Crêtes d'Ambre | Nuit Polaire | Œil du Cyclone |
 | **Ouragan** | Grand Erg | La Fournaise | Oasis de Minuit | Caldeira |
 
+Toutes les coupes sont ouvertes dès le début. Celle d'Ouragan entre dans le Défi du jour le 2 janvier 2027.
+
+![Alizé, l'aérolame à débloquer](docs/alize.jpg)
+
 | Aérolame | Caractère |
 |---|---|
 | **Mistral** | Trimaran équilibré, le bon choix pour commencer |
@@ -92,7 +104,7 @@ Le niveau ne change que les rivaux ; votre machine garde les mêmes performances
 | **Borée** | Catamaran lourd, le plus rapide en ligne droite, difficile à faire tourner |
 | **Alizé** | Monocoque à foils, à débloquer en gagnant la Coupe Ouragan, seul ou en ligne. Son Souffle se remplit une fois et demie plus vite, mais sa coque est légère |
 
-Les rivaux ne pilotent jamais Alizé, et le Défi du jour ne l'impose pas. En ligne, tous les joueurs doivent avoir la même version pour courir avec elle.
+Alizé est visible en 3D avant même d'être débloquée. Les rivaux ne la pilotent jamais, et le Défi du jour ne l'impose pas.
 
 ### Couleurs à débloquer
 
@@ -104,7 +116,7 @@ Les rivaux ne pilotent jamais Alizé, et le Défi du jour ne l'impose pas. En li
 | **Azur**, **Safran**, **Orage**, **Lave** | Gagner la Coupe Brise, Rafale, Tempête ou Ouragan |
 | **Chrome** | Gagner les quatre coupes |
 | **Grand large**, **Or** | Gagner une coupe, puis les quatre, au niveau Cap-hornier |
-| **Sable**, **Tour du monde** | Un temps sur 4 circuits, puis sur les 16 |
+| **Sable**, **Tour du monde** | Un temps sur 4 circuits, puis sur les 16, dans un sens ou dans l'autre |
 | **Aube**, **Zénith**, **Aurore** | Le Défi du jour terminé 1 jour, puis 3 et 7 jours de suite |
 | **Spectre** | Battre le fantôme d'un ami |
 | **Braise** | Gagner une course en Élimination |
@@ -115,11 +127,11 @@ Les rivaux ne pilotent jamais Alizé, et le Défi du jour ne l'impose pas. En li
 
 ## Jouer en ligne
 
-![Salon à deux joueurs, réglé sur un championnat](docs/salon.jpg)
+![Salon à deux joueurs, réglé sur un championnat en équipe](docs/salon.jpg)
 
 1. Dans **En ligne**, un joueur crée un salon et partage son code ou le lien.
 2. Jusqu'à 7 autres le rejoignent, depuis l'APK ou un navigateur.
-3. L'hôte choisit une course simple ou un championnat, le niveau des pilotes virtuels ou aucun, puis lance la course.
+3. L'hôte choisit une course simple, un championnat ou une élimination, le circuit et son sens, le niveau des pilotes virtuels ou aucun, puis lance la course.
 
 **Duel :** ce bouton crée un salon réservé à deux joueurs, sans pilotes virtuels au départ. L'hôte peut en ajouter.
 
@@ -129,15 +141,15 @@ Les rivaux ne pilotent jamais Alizé, et le Défi du jour ne l'impose pas. En li
 
 **Championnat :** 4 manches, avec le classement général après chacune et un podium à la fin. Les pilotes virtuels marquent aussi des points. Chacun peut changer de machine entre deux manches en repassant par le salon.
 
-**En équipe :** à choisir sous la liste des joueurs, en course simple comme en championnat. Tous les joueurs du salon forment un équipage, face à des équipages virtuels de même taille ; les points de chacun s'additionnent. Derrière un équipier, l'aspiration devient un **Relais** : le Souffle se remplit une fois et demie plus vite. Les chocs entre équipiers n'abîment pas la coque. Tous les joueurs doivent avoir la même version.
+**En équipe :** à choisir sous la liste des joueurs, en course simple comme en championnat. Tous les joueurs du salon forment un équipage, face à des équipages virtuels de même taille ; les points de chacun s'additionnent. Derrière un équipier, l'aspiration devient un **Relais** : le Souffle se remplit une fois et demie plus vite. Les chocs entre équipiers n'abîment pas la coque.
 
-**Historique :** le jeu retient vos duels, championnats et courses en équipe avec chaque joueur rencontré. Le score s'affiche au salon et après la course quand vous êtes deux, et le détail se trouve dans **En ligne**, puis **Historique**. Une machine détruite perd le duel ; si un joueur quitte la course, elle ne compte pas contre lui. Tout reste sur votre appareil et fait partie de la sauvegarde. Pour se reconnaître même après un changement de pseudo, les joueurs d'un salon échangent un numéro tiré au hasard. Il faut la version 1.30 ou plus récente des deux côtés.
+**Historique :** le jeu retient vos duels, championnats et courses en équipe avec chaque joueur rencontré. Le score s'affiche au salon et après la course quand vous êtes deux, et le détail se trouve dans **En ligne**, puis **Historique**. Une machine détruite perd le duel ; si un joueur quitte la course, elle ne compte pas contre lui. Tout reste sur votre appareil et fait partie de la sauvegarde. Pour se reconnaître même après un changement de pseudo, les joueurs d'un salon échangent un numéro tiré au hasard.
 
 **Revanche :** les invités la demandent, l'hôte la lance d'un geste, en course simple comme en championnat.
 
-**Élimination :** le même mode qu'en solo, à choisir dans le salon. L'hôte arbitre les sorties. Tous les joueurs doivent avoir la même version.
+**Élimination :** le même mode qu'en solo, à choisir dans le salon. L'hôte arbitre les sorties.
 
-**Versions :** tout le monde doit avoir la même. Le numéro s'affiche sous le titre du menu, et le salon signale qui doit mettre à jour (à partir de la 1.11).
+**Versions :** mieux vaut avoir tous la même. Le numéro s'affiche sous le titre du menu, et le salon signale qui doit mettre à jour. Le départ est bloqué tant qu'un joueur est en retard pour l'élimination, la course en équipe, la Coupe Ouragan, les circuits à l'envers et Alizé.
 
 Si l'hôte quitte le salon, celui-ci ferme.
 
@@ -194,6 +206,7 @@ node tools/version.mjs shots         # avertissement de version dans le salon
 node tools/update.mjs shots          # mise à jour proposée au menu, puis ses étapes
 node tools/screens.mjs shots         # mise en page sur 13 tailles d'écran
 node tools/away.mjs silent shots     # hôte qui quitte un instant le jeu
+node tools/shot.mjs shots 12,13 10,20 high 4   # images 3D : circuits, secondes, qualité, aérolame
 ```
 
 ### Publication et versions
