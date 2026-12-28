@@ -4,6 +4,7 @@ import { Peer } from 'peerjs'; import { RelayPeer, relayUrl } from './relay.js';
 export const MAX = 8, SAYS = 5; const PREFIX = 'tramontane-v1-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export const cleanName = (s) => String(s ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 14);
 export const cleanVer = (s) => (/^\d{1,3}\.\d{1,6}$/.test(s) ? s : ''); // empty: 1.10 or older, which did not say
+export const cleanUid = (s) => (/^[0-9a-f]{12}$/.test(s) ? s : ''); // empty: 1.29 or older
 export const cleanCode = (s) => String(s ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
 const now = () => performance.now() / 1000, craftOk = (v) => (Number.isInteger(v) && v >= 0 && v < 4 ? v : 0), colOk = (v) => (Number.isInteger(v) && v >= 0 && v < 99 ? v : 0); // an unknown colour is shown as the original one
 
@@ -70,7 +71,7 @@ export class Net {
   accept(c) {
     c.on('data', (m) => { if (!m || typeof m !== 'object') return; const q = this.conns.get(c); if (q) q.seen = now();
       if (m.k === 'hi' && !q) { const key = typeof m.key === 'string' ? m.key.slice(0, 48) : '', known = key && this.keys.get(key); if (known) for (const [o, w] of this.conns) if (w.id === known) { this.conns.delete(o); try { o.close(); } catch { /* already gone */ } this.room.players = this.room.players.filter((x) => x.id !== known); }
-        if (this.room.players.length >= (this.room.max || MAX)) { c.send({ k: 'full' }); setTimeout(() => c.close(), 500); return; } const id = known || 'g' + (this.gid = (this.gid || 0) + 1); if (key) this.keys.set(key, id); this.conns.set(c, { id, seen: now() }); this.room.players.push({ id, name: cleanName(m.name) || '?', craft: craftOk(m.craft), col: colOk(m.col), v: cleanVer(m.v) }); c.send({ k: 'yo', id, n: ++this.seq, room: this.room }); if (known) this.on.returned(id); this.sync(); return; }
+        if (this.room.players.length >= (this.room.max || MAX)) { c.send({ k: 'full' }); setTimeout(() => c.close(), 500); return; } const id = known || 'g' + (this.gid = (this.gid || 0) + 1); if (key) this.keys.set(key, id); this.conns.set(c, { id, seen: now() }); this.room.players.push({ id, name: cleanName(m.name) || '?', craft: craftOk(m.craft), col: colOk(m.col), v: cleanVer(m.v), u: cleanUid(m.u) }); c.send({ k: 'yo', id, n: ++this.seq, room: this.room }); if (known) this.on.returned(id); this.sync(); return; }
       if (!q) return; if (m.k === 'p') c.send({ k: 'q', a: m.a, h: now() }); else if (m.k === 'e') { if (now() - (q.said || 0) > 1) { q.said = now(); this.tell(q.id, m.v); } } else if (m.k === 'rv') this.on.want(q.id); else if (m.k === 'me') { const p = this.player(q.id); if (p) { p.craft = craftOk(m.craft); p.col = colOk(m.col); this.sync(); } } else if (m.k === 's') this.on.states(m.r, m.a, q.id); else if (m.k === 'ok') this.on.loaded(m.r, q.id);
     });
     const bye = () => this.drop(c); c.on('close', bye); c.on('error', bye);

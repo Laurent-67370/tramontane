@@ -92,7 +92,7 @@ Le niveau ne change que les rivaux ; votre machine garde les mêmes performances
 
 ### Couleurs à débloquer
 
-15 couleurs s'ajoutent à celle d'origine, à choisir pour chaque aérolame avec le bouton **Couleurs**. On peut toutes les essayer en 3D, même verrouillées. Les autres joueurs voient la vôtre en ligne.
+19 couleurs s'ajoutent à celle d'origine, à choisir pour chaque aérolame avec le bouton **Couleurs**. On peut toutes les essayer en 3D, même verrouillées. Les autres joueurs voient la vôtre en ligne.
 
 | Couleur | Pour la débloquer |
 |---|---|
@@ -104,6 +104,10 @@ Le niveau ne change que les rivaux ; votre machine garde les mêmes performances
 | **Aube**, **Zénith**, **Aurore** | Le Défi du jour terminé 1 jour, puis 3 et 7 jours de suite |
 | **Spectre** | Battre le fantôme d'un ami |
 | **Braise** | Gagner une course en Élimination |
+| **Rose des vents** | Terminer 10 courses en ligne |
+| **Abordage** | Finir 5 courses en ligne devant un ami |
+| **Équipage** | Gagner 3 courses par équipes |
+| **Pavillon** | Gagner un championnat en ligne, seul ou en équipe |
 
 ## Jouer en ligne
 
@@ -122,6 +126,8 @@ Le niveau ne change que les rivaux ; votre machine garde les mêmes performances
 **Championnat :** 4 manches, avec le classement général après chacune et un podium à la fin. Les pilotes virtuels marquent aussi des points. Chacun peut changer de machine entre deux manches en repassant par le salon.
 
 **En équipe :** à choisir sous la liste des joueurs, en course simple comme en championnat. Tous les joueurs du salon forment un équipage, face à des équipages virtuels de même taille ; les points de chacun s'additionnent. Derrière un équipier, l'aspiration devient un **Relais** : le Souffle se remplit une fois et demie plus vite. Les chocs entre équipiers n'abîment pas la coque. Tous les joueurs doivent avoir la même version.
+
+**Historique :** le jeu retient vos duels, championnats et courses en équipe avec chaque joueur rencontré. Le score s'affiche au salon et après la course quand vous êtes deux, et le détail se trouve dans **En ligne**, puis **Historique**. Une machine détruite perd le duel ; si un joueur quitte la course, elle ne compte pas contre lui. Tout reste sur votre appareil et fait partie de la sauvegarde. Pour se reconnaître même après un changement de pseudo, les joueurs d'un salon échangent un numéro tiré au hasard. Il faut la version 1.30 ou plus récente des deux côtés.
 
 **Revanche :** les invités la demandent, l'hôte la lance d'un geste, en course simple comme en championnat.
 
@@ -171,6 +177,7 @@ node tools/duel.mjs shots            # messages, écarts et spectateur
 node tools/duo.mjs shots             # salon Duel, limité à deux
 node tools/elim.mjs shots            # mode Élimination, seul et en ligne
 node tools/team.mjs shots            # course par équipes (ou : shots cup)
+node tools/history.mjs shots         # historique et couleurs en ligne (ou : shots cup)
 node tools/finish.mjs shots          # ralenti, photo et sauvegarde
 node tools/help.mjs shots            # aide de Gabian
 node tools/colors.mjs shots          # couleurs à débloquer, seul et en ligne

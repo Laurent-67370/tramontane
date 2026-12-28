@@ -20,6 +20,10 @@ export const COLORS = [
   { name: ['Aurore', 'Aurora', 'オーロラ'], paint: ['#0fdca4', '#7a2cff', 0.7, 1], how: ['Terminez le Défi du jour 7 jours de suite.', 'Finish the Daily challenge 7 days in a row.', '「今日の挑戦」を7日連続で完走する。'], need: days(7) },
   { name: ['Spectre', 'Spectre', 'ファントム'], paint: ['#b9efff', '#253a52'], how: ['Battez le fantôme envoyé par un ami.', 'Beat a ghost sent by a friend.', '友だちのゴーストに勝つ。'], need: (s) => yes(s.beat || Object.keys(s.foes).some((k) => s.ghost[k] && s.ghost[k].total < s.foes[k].total)) },
   { name: ['Braise', 'Ember', '残り火'], paint: ['#8e1230', '#121318'], how: ['Gagnez une course en Élimination.', 'Win an Elimination race.', 'エリミネーションで優勝する。'], need: (s) => yes(s.elimWon) },
+  { name: ['Rose des vents', 'Compass rose', '羅針盤'], paint: ['#ff5c9e', '#18213a'], how: ['Terminez 10 courses en ligne.', 'Finish 10 online races.', 'オンラインで10レース完走する。'], need: (s) => [s.net.n || 0, 10] },
+  { name: ['Abordage', 'Boarding', '接舷'], paint: ['#cf1030', '#f6eeda'], how: ['En ligne, finissez 5 courses devant un ami.', 'Online, finish 5 races ahead of a friend.', 'オンラインで友だちより先に5回ゴールする。'], need: (s) => [s.net.w || 0, 5] },
+  { name: ['Équipage', 'Crew', 'クルー'], paint: ['#35c24c', '#fff3c4'], how: ['Gagnez 3 courses par équipes.', 'Win 3 team races.', 'チーム戦で3回優勝する。'], need: (s) => [s.net.t || 0, 3] },
+  { name: ['Pavillon', 'Ensign', '旗艦'], paint: ['#6330d6', '#ffc93a'], how: ['Gagnez un championnat en ligne, seul ou en équipe.', 'Win an online championship, alone or as a team.', 'オンラインの大会で優勝する（個人・チーム）。'], need: (s) => yes(s.net.c) },
 ];
 export const has = (i) => i === 0 || save.colors.includes(i);
 export const colorOf = (id) => (has(save.paint[id]) ? save.paint[id] : 0);
