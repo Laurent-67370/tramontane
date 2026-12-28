@@ -87,6 +87,16 @@ const DESIGNS = {
     p.push(finish(wing([[-1.72, 1.35, 2.25, 0.7, 0.05], [0, 1.45, 2.1, 0.85, 0.07], [1.72, 1.35, 2.25, 0.7, 0.05]]), (x) => (Math.abs(x) > 0.75 ? ACC : PAINT)));
     p.push(...engine(1.32, 0.13, 2.3, 0.36, 0.75), ...engine(-1.32, 0.13, 2.3, 0.36, 0.75)); return { p, jets: [[1.32, 0.13, 2.95, 0.3], [-1.32, 0.13, 2.95, 0.3]], tips: [[1.75, 1.3, 2.9], [-1.75, 1.3, 2.9]] };
   },
+  // Foiler: one slim flat hull held up by two great curved foils, a split wingsail on the back
+  alize() {
+    const p = [], hull = (x, y, z) => (z < -3.3 ? ACC : y < -0.1 ? CARB : z > -2.95 && z < -2.65 ? ACC : PAINT);
+    p.push(finish(loft([[-4.3, 0.05, 0.02, 0.02, 2], [-3.5, 0.3, 0.13, 0.04, 2.4], [-1.8, 0.6, 0.28, 0.1, 2.9], [0.2, 0.78, 0.36, 0.15, 3.3], [1.9, 0.74, 0.34, 0.18, 3.4], [2.6, 0.6, 0.28, 0.2, 3]]), hull));
+    p.push(finish(loft([[-1.9, 0.05, 0.03, 0.3, 2], [-1.0, 0.3, 0.2, 0.4, 2.1], [0.0, 0.34, 0.28, 0.46, 2.2], [1.1, 0.1, 0.1, 0.52, 2]]), GLASS, gm));
+    const foil = finish(wing([[0.6, 0.18, -0.7, 1.15, 0.09], [1.35, 0.52, -0.55, 0.95, 0.07], [2.05, 0.3, -0.25, 0.8, 0.05], [2.4, -0.32, 0.15, 0.62, 0.03]]), (x) => (x > 1.75 ? ACC : PAINT)), tip = finish(wing([[1.75, -0.36, 0.05, 0.75, 0.04], [2.4, -0.34, 0.15, 0.7, 0.05], [2.85, -0.2, 0.45, 0.4, 0.02]]), CARB);
+    const sail = finish(wing([[0.3, 0.42, 0.9, 1.5, 0.06], [0.42, 1.05, 1.35, 1.15, 0.05], [0.36, 1.65, 1.95, 0.75, 0.03]], true), (x, y) => (y > 1.2 ? ACC : PAINT)), rud = finish(wing([[0.6, 0.2, 1.7, 0.9, 0.05], [1.25, 0.12, 2.05, 0.6, 0.03]]), CARB);
+    for (const g of [foil, tip, sail, rud]) p.push(g, mirror(g)); p.push(finish(wing([[-0.37, 1.62, 1.95, 0.72, 0.04], [0, 1.7, 1.9, 0.78, 0.05], [0.37, 1.62, 1.95, 0.72, 0.04]]), ACC));
+    p.push(...engine(0.3, 0.2, 2.25, 0.27, 0.7), ...engine(-0.3, 0.2, 2.25, 0.27, 0.7)); return { p, jets: [[0.3, 0.2, 2.85, 0.23], [-0.3, 0.2, 2.85, 0.23]], tips: [[2.7, -0.2, 0.8], [-2.7, -0.2, 0.8]] };
+  },
 };
 const cache = {};
 export function craftGeo(id) {
@@ -102,7 +112,7 @@ function panelTex() {
   return (panel = normalMap(h, n, 0.9));
 }
 export const LIVERIES = [['#e9eef2', '#ff5a1f'], ['#c8102e', '#f4e9d8'], ['#f5b700', '#1b1f27'], ['#123c69', '#ffd23f'], ['#1d7a5f', '#f0f0ea'], ['#6b2fb3', '#5ff0d0'], ['#101319', '#ff2f6d'], ['#ff7a00', '#0f2a43'], ['#8fd3ff', '#0c2340'], ['#d6d8dc', '#1f6fff'], ['#5b1020', '#f2c078'], ['#b7ff3c', '#1a1d22'], ['#f4a6c1', '#5a1846'], ['#2b2f38', '#2fe6ff'], ['#f3efe4', '#0b6e4f'], ['#0077a8', '#ff8f6b'], ['#7a4a2b', '#ffe3b0'], ['#e23e94', '#fdf6f0'], ['#3d4f2a', '#f6d33c'], ['#2743d2', '#ffffff']];
-export const PLAYER_LIVERY = { mistral: ['#edf1f4', '#ff5420'], sirocco: ['#b3261e', '#f3c46b'], zephyr: ['#19b5a5', '#fff3d6'], boree: ['#1c2f57', '#c9e6ff'] };
+export const PLAYER_LIVERY = { mistral: ['#edf1f4', '#ff5420'], sirocco: ['#b3261e', '#f3c46b'], zephyr: ['#19b5a5', '#fff3d6'], boree: ['#1c2f57', '#c9e6ff'], alize: ['#f7d154', '#0e6f78'] };
 export function repaint(m, [main, sec, metal = 0, shift = 0]) { const { U } = m.userData; U.uMain.value.set(main); U.uSec.value.set(sec); U.uFin.value.set(metal, shift); }
 export function makeCraft(id, paint) {
   const { geo, jets, tips } = craftGeo(id);

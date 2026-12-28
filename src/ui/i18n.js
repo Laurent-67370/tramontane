@@ -5,6 +5,7 @@ export const CRAFT_TEXT = {
   sirocco: ['Sirocco', 'Aile delta robuste et rapide. Il encaisse, mais relance doucement.', 'Tough, quick delta wing. Takes hits, slow to pick up again.', '頑丈で速いデルタ翼。再加速はゆっくり。'],
   zephyr: ['Zéphyr', 'Minuscule et nerveux. Il colle à la corde, au prix d’une coque fragile.', 'Tiny and eager. Hugs every apex, with a fragile hull.', '小型で俊敏。コーナーは得意だが船体は脆い。'],
   boree: ['Borée', 'Catamaran lourd, le plus rapide en ligne droite. À vous de le faire tourner.', 'Heavy catamaran, fastest in a straight line. Turning is your job.', '重い双胴艇。直線最速、曲げるのは腕次第。'],
+  alize: ['Alizé', 'Monocoque à foils. Son Souffle se remplit plus vite : restez dans le sillage des autres !', 'Foiling monohull. Its Breath fills faster: stay in the others’ slipstream!', '水中翼の単胴艇。ブレスが早く溜まる。相手の後ろにつこう！'],
 };
 const S = {
   cup: ['Championnat', 'Championship', 'チャンピオンシップ'], free: ['Course libre', 'Single race', 'フリーレース'], trial: ['Contre-la-montre', 'Time trial', 'タイムアタック'], how: ['Comment jouer', 'How to play', '遊び方'], options: ['Options', 'Options', '設定'],
@@ -29,7 +30,8 @@ const S = {
   version: ['version', 'version', 'バージョン'],
   tag: ['Course antigravité', 'Antigravity racing', '反重力レース'], colors: ['Couleurs', 'Colours', 'カラー'], keepIt: ['Choisir', 'Choose', '決定'], unlocked: ['Débloquée', 'Unlocked', '獲得済み'], locked: ['Verrouillée', 'Locked', 'ロック中'], gain: ['Nouvelle couleur', 'New colour', '新しいカラー'], gains: ['Nouvelles couleurs', 'New colours', '新しいカラー'], pickCraft: ['Votre aérolame', 'Your windblade', '機体を選ぶ'], pickCup: ['Quelle coupe ?', 'Which cup?', 'カップを選ぶ'], pickTrack: ['Quel circuit ?', 'Which circuit?', 'コースを選ぶ'],
   back: ['Retour', 'Back', '戻る'], race: ['Au départ', 'To the grid', 'スタートへ'], next: ['Manche suivante', 'Next round', '次のレース'], retry: ['Recommencer', 'Restart', 'やり直す'], quit: ['Menu principal', 'Main menu', 'メニューへ'], resume: ['Reprendre', 'Resume', '再開'], pause: ['Pause', 'Paused', 'ポーズ'], cont: ['Continuer', 'Continue', '次へ'],
-  b0: ['Vitesse', 'Speed', '最高速'], b1: ['Relance', 'Pick-up', '加速'], b2: ['Maniabilité', 'Handling', '操作性'], b3: ['Coque', 'Hull', '耐久'],
+  newCraft: ['Nouvelle aérolame', 'New windblade', '新しい機体'], howCraft: ['Gagnez la Coupe Ouragan, seul ou en ligne.', 'Win the Hurricane Cup, alone or online.', 'ハリケーン杯で優勝する（オンラインも可）。'], verCraft: ['Avec l’aérolame Alizé, tout le monde doit avoir la même version.', 'The Alizé windblade needs everyone on the same version.', '機体「アリゼ」を使うには全員同じバージョンが必要です。'],
+  b0: ['Vitesse', 'Speed', '最高速'], b1: ['Relance', 'Pick-up', '加速'], b2: ['Maniabilité', 'Handling', '操作性'], b3: ['Coque', 'Hull', '耐久'], b4: ['Souffle', 'Breath', 'ブレス'],
   level: ['Niveau', 'Level', '難易度'], l0: ['Mousse', 'Deckhand', '見習い'], l1: ['Skipper', 'Skipper', '船長'], l2: ['Cap-hornier', 'Cape Horner', '達人'],
   lap: ['Tour', 'Lap', '周'], best: ['Record', 'Best', 'ベスト'], none: ['Pas encore de record', 'No record yet', '記録なし'], hull: ['Coque', 'Hull', '船体'], breath: ['Souffle', 'Breath', 'ブレス'], drift: ['Virer', 'Carve', 'カーブ'], draft: ['Aspiration', 'Slipstream', 'スリップ'],
   go: ['Partez !', 'Go!', 'ゴー！'], last: ['Dernier tour', 'Final lap', '最終周'], newrec: ['Nouveau record', 'New record', '新記録'], lost: ['Aérolame détruite', 'Craft destroyed', '大破'], charge: ['Souffle prêt', 'Breath ready', 'ブレス充填'],

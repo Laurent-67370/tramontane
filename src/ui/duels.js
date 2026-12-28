@@ -1,6 +1,6 @@
 import { t } from './i18n.js'; import { save, store } from './save.js'; import { cleanName, cleanUid } from '../net/net.js';
 // Online history, kept on each device. `save.net` counts our own races: n finished, w ahead of a friend,
-// t team wins, c championships won. `save.mates` has one entry per player met: duels won and lost (w, l),
+// t team wins, c championships won, o of which on the fourth cup. `save.mates` has one entry per player met: duels won and lost (w, l),
 // championships ahead and behind (c, k), team races run and won (f, e).
 export const FIELDS = ['w', 'l', 'c', 'k', 'f', 'e'], MATES = 40;
 // A random number says "same player as last time" even if the name changes. It identifies nothing else.
@@ -18,7 +18,7 @@ export function record(res, me) {
     if (res.team) { add(m, 'f'); if (res.first) add(m, 'e'); } else if (mine && (!his || mine < his)) { add(m, 'w'); beat = true; } else if (his) add(m, 'l');
     if (cup && !res.team && T[me] !== T[id]) add(m, T[me] > T[id] ? 'c' : 'k');
   }
-  if (beat) add(N, 'w'); if (res.team && res.first) add(N, 't'); if (cup && cup.win === (res.team ? 'us' : me)) add(N, 'c'); trim(); store(); return true;
+  if (beat) add(N, 'w'); if (res.team && res.first) add(N, 't'); if (cup && cup.win === (res.team ? 'us' : me)) { add(N, 'c'); if (cup.i === 3) add(N, 'o'); } trim(); store(); return true;
 }
 // One line about the only other player: duels, or races won together.
 export function versus(p, team) {

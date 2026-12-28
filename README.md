@@ -7,7 +7,7 @@ Jeu de course antigravité en 3D, pour Android et navigateur, seul ou jusqu'à 8
 ![Quatre circuits : calanque, ville de nuit, forêt d'automne et banquise](docs/apercu.jpg)
 
 - **16 circuits** dans 8 univers, avec tremplins, vrilles et bords ouverts
-- **4 aérolames** au caractère différent
+- **5 aérolames** au caractère différent, dont une à débloquer
 - **20 machines** en piste et 3 niveaux : Mousse, Skipper, Cap-hornier
 - **Gabian**, le goéland du port, explique les niveaux, les modes et les mots du bord
 - **Championnat, course libre et contre-la-montre** avec fantôme
@@ -89,6 +89,9 @@ Le niveau ne change que les rivaux ; votre machine garde les mêmes performances
 | **Sirocco** | Aile delta robuste et rapide, qui relance doucement |
 | **Zéphyr** | Minuscule et nerveux, à la coque fragile |
 | **Borée** | Catamaran lourd, le plus rapide en ligne droite, difficile à faire tourner |
+| **Alizé** | Monocoque à foils, à débloquer en gagnant la Coupe Ouragan, seul ou en ligne. Son Souffle se remplit une fois et demie plus vite, mais sa coque est légère |
+
+Les rivaux ne pilotent jamais Alizé, et le Défi du jour ne l'impose pas. En ligne, tous les joueurs doivent avoir la même version pour courir avec elle.
 
 ### Couleurs à débloquer
 
@@ -177,6 +180,7 @@ node tools/duel.mjs shots            # messages, écarts et spectateur
 node tools/duo.mjs shots             # salon Duel, limité à deux
 node tools/elim.mjs shots            # mode Élimination, seul et en ligne
 node tools/team.mjs shots            # course par équipes (ou : shots cup)
+node tools/craft.mjs shots           # aérolame à débloquer (ou : shots solo, shots net)
 node tools/history.mjs shots         # historique et couleurs en ligne (ou : shots cup)
 node tools/finish.mjs shots          # ralenti, photo et sauvegarde
 node tools/help.mjs shots            # aide de Gabian

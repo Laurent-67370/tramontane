@@ -4,11 +4,14 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // Metres per second; the HUD shows KMH × this.
 export const KMH = 7.2;
 export const CRAFTS = [
-  { id: 'mistral', top: 140, accel: 40, turn: 1.18, grip: 6.5, shield: 100, bars: [3, 3, 4, 3] },
-  { id: 'sirocco', top: 145, accel: 31, turn: 1.1, grip: 5.2, shield: 118, bars: [4, 2, 3, 4] },
-  { id: 'zephyr', top: 135.5, accel: 54, turn: 1.3, grip: 8, shield: 76, bars: [2, 5, 5, 2] },
-  { id: 'boree', top: 150, accel: 25, turn: 1.0, grip: 4.4, shield: 108, bars: [5, 1, 2, 4] },
+  { id: 'mistral', top: 140, accel: 40, turn: 1.18, grip: 6.5, shield: 100, bars: [3, 3, 4, 3, 3] },
+  { id: 'sirocco', top: 145, accel: 31, turn: 1.1, grip: 5.2, shield: 118, bars: [4, 2, 3, 4, 3] },
+  { id: 'zephyr', top: 135.5, accel: 54, turn: 1.3, grip: 8, shield: 76, bars: [2, 5, 5, 2, 3] },
+  { id: 'boree', top: 150, accel: 25, turn: 1.0, grip: 4.4, shield: 108, bars: [5, 1, 2, 4, 3] },
+  // to unlock; never given to the bots. `breath`: how fast the Breath charges (1 for the others)
+  { id: 'alize', top: 140, accel: 36, turn: 1.14, grip: 6, shield: 88, breath: 1.5, bars: [3, 3, 3, 2, 5] },
 ];
+export const BOTS = 4; // the first ones, flown by the rivals
 
 export class Craft {
   constructor(track, spec, o = {}) {
@@ -101,7 +104,7 @@ export class Craft {
     if (T.repair[i] && !air && this.shield < S.shield) { this.shield = Math.min(S.shield, this.shield + 34 * dt); this.repairing = true; } else this.repairing = false;
     return lap;
   }
-  gain(v) { const b = Math.floor(this.souffle); this.souffle = Math.min(3, this.souffle + v); if (Math.floor(this.souffle) > b) this.emit('charge'); }
+  gain(v) { const b = Math.floor(this.souffle); this.souffle = Math.min(3, this.souffle + v * (this.spec.breath || 1)); if (Math.floor(this.souffle) > b) this.emit('charge'); }
   fall() { if (this.state !== 'run') return; this.state = 'fall'; this.timer = 0; this.vh = Math.min(this.vh, -2); this.emit('fall'); }
   respawn() {
     const T = this.track; let i = T.idx(this.s), n = 0;

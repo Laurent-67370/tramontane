@@ -1,4 +1,4 @@
-import { Craft, CRAFTS, drive } from './craft.js';
+import { Craft, CRAFTS, BOTS, drive } from './craft.js';
 export const FIELD = 20, ELIM = 6; // pilots in a normal race, in an elimination race
 export const POINTS = [25, 20, 16, 13, 11, 9, 7, 6, 5, 4, 3, 2, 1];
 export const STEP = 1 / 120;
@@ -17,7 +17,7 @@ export class Race {
     const order = [...Array(n - 1).keys()];
     for (let g = 0; g < n; g++) {
       const me = g === slot, id = me ? 0 : order.shift() + 1;
-      const c = new Craft(track, CRAFTS[me ? (o.craft || 0) : (id + g) % 4], { id, s: track.length - 14 - g * 9, lap: -1, x: (g % 2 ? 1 : -1) * Math.min(7, track.half[0] * 0.45) });
+      const c = new Craft(track, CRAFTS[me ? (o.craft || 0) : (id + g) % BOTS], { id, s: track.length - 14 - g * 9, lap: -1, x: (g % 2 ? 1 : -1) * Math.min(7, track.half[0] * 0.45) });
       if (!me || this.mode === 'demo') {
         const q = 1 - g / n;
         c.ai = { lane: this.rnd() * 2 - 1, skill: this.level * 0.3 + q * 0.4, want: c.x, wait: 2 + this.rnd() * 8, rnd: this.rnd };
@@ -51,7 +51,7 @@ export class Race {
     const { humans, me, host, field } = o.net, L = this.track.length, lv = LEVELS[this.level], h = humans.length, n = Math.max(field, h); this.online = true; this.team = o.net.team || 0;
     const front = [...Array(n - h).keys()].map((i) => i + h), ids = [...front, ...o.net.grid];
     ids.forEach((id, g) => {
-      const hu = humans[id], q = 1 - g / n, c = new Craft(this.track, CRAFTS[hu ? hu.craft : (id + g) % 4], { id, human: !!hu, name: hu?.name, s: L - 14 - g * 9, lap: -1, x: (g % 2 ? 1 : -1) * Math.min(7, this.track.half[0] * 0.45) });
+      const hu = humans[id], q = 1 - g / n, c = new Craft(this.track, CRAFTS[hu ? hu.craft : (id + g) % BOTS], { id, human: !!hu, name: hu?.name, s: L - 14 - g * 9, lap: -1, x: (g % 2 ? 1 : -1) * Math.min(7, this.track.half[0] * 0.45) });
       c.spare = { lane: this.rnd() * 2 - 1, skill: this.level * 0.3 + q * 0.4, want: c.x, wait: 2 + this.rnd() * 8, rnd: this.rnd }; c.base = hu ? 0.92 : lv.base + lv.spread * q;
       if (id === me) { c.assist = o.assist ?? 0.55; this.player = c; } else { c.assist = 0.75; c.ai = c.spare; c.net = !host || !!hu; }
       this.crafts.push(c);
@@ -110,7 +110,7 @@ export class Race {
         if (o === c || o.state !== 'run') continue; const d = this.delta(c, o);
         if (d > 5 && d < 62 && Math.abs(o.x - c.x) < 3.6) { const mate = this.team > 0 && c.human && o.human; if (gap && !mate) continue; gap = d; c.relay = mate; if (mate || !this.team || !c.human) break; }
       }
-      if (gap) { c.drafting = true; c.gain((0.42 - gap * 0.003) * dt * (c.relay ? 1.5 : 1)); }
+      if (gap) { c.drafting = true; c.gain((0.42 - gap * 0.003) * dt * (c.relay ? (c.spec.breath ? 1.2 : 1.5) : 1)); }
     }
   }
   collide() {

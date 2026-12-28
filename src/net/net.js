@@ -6,7 +6,7 @@ export const cleanName = (s) => String(s ?? '').replace(/[\u0000-\u001f\u007f<>]
 export const cleanVer = (s) => (/^\d{1,3}\.\d{1,6}$/.test(s) ? s : ''); // empty: 1.10 or older, which did not say
 export const cleanUid = (s) => (/^[0-9a-f]{12}$/.test(s) ? s : ''); // empty: 1.29 or older
 export const cleanCode = (s) => String(s ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
-const now = () => performance.now() / 1000, craftOk = (v) => (Number.isInteger(v) && v >= 0 && v < 4 ? v : 0), colOk = (v) => (Number.isInteger(v) && v >= 0 && v < 99 ? v : 0); // an unknown colour is shown as the original one
+const now = () => performance.now() / 1000, craftOk = (v) => (Number.isInteger(v) && v >= 0 && v < 5 ? v : 0), colOk = (v) => (Number.isInteger(v) && v >= 0 && v < 99 ? v : 0); // an unknown colour is shown as the original one
 
 export class Net {
   // on: { lobby(), go(cfg), start(at), states(list), end(), gone(reason), left(player) }

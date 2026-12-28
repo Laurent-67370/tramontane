@@ -1,4 +1,4 @@
-import { TRACKS } from '../sim/tracks.js'; import { cleanName } from '../net/net.js';
+import { TRACKS } from '../sim/tracks.js'; import { CRAFTS } from '../sim/craft.js'; import { cleanName } from '../net/net.js';
 // A run in a link. Recorded ten times a second as [progress, x, height, heading]; the link keeps one
 // sample in three, as small differences, compressed. The heading is worked out again from the path.
 const K = 3, Q = [4, 5, 4], ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-.';
@@ -22,7 +22,7 @@ export async function unpack(s) {
 // g: {total, craft, d}; day: number of a daily challenge, or 0
 export const ghostLink = async (id, g, name, day = 0) => `fantome=${id}&c=${g.craft}&t=${Math.round(g.total * 1000)}${day ? `&j=${day}` : ''}${name ? `&n=${encodeURIComponent(name)}` : ''}&d=${await pack(g.d)}&z=1`;
 export async function readGhost(s) {
-  const q = new URLSearchParams(s), track = TRACKS.findIndex((x) => x.id === q.get('fantome')), craft = +q.get('c'), total = +q.get('t') / 1000, day = +(q.get('j') || 0); if (track < 0 || ![0, 1, 2, 3].includes(craft) || !(total > 20 && total < 600) || !Number.isInteger(day)) throw Error('bad link');
+  const q = new URLSearchParams(s), track = TRACKS.findIndex((x) => x.id === q.get('fantome')), craft = +q.get('c'), total = +q.get('t') / 1000, day = +(q.get('j') || 0); if (track < 0 || !CRAFTS[craft] || !Number.isInteger(craft) || !(total > 20 && total < 600) || !Number.isInteger(day)) throw Error('bad link');
   const d = await unpack(q.get('d') || ''); const long = d.length / 40; if (long > total + 3 || long < Math.min(total, 100) - 3) throw Error('time'); // before 1.20 runs were kept for 100 s only
   for (let i = 0; i < d.length; i += 4) if (!(d[i] > -200 && d[i] < 4e4 && Math.abs(d[i + 1]) < 80 && d[i + 2] < 90)) throw Error('path');
   return { track, day, foe: { name: cleanName(q.get('n')), total, craft, d } };

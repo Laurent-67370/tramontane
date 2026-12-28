@@ -25,6 +25,10 @@ export const COLORS = [
   { name: ['Équipage', 'Crew', 'クルー'], paint: ['#35c24c', '#fff3c4'], how: ['Gagnez 3 courses par équipes.', 'Win 3 team races.', 'チーム戦で3回優勝する。'], need: (s) => [s.net.t || 0, 3] },
   { name: ['Pavillon', 'Ensign', '旗艦'], paint: ['#6330d6', '#ffc93a'], how: ['Gagnez un championnat en ligne, seul ou en équipe.', 'Win an online championship, alone or as a team.', 'オンラインの大会で優勝する（個人・チーム）。'], need: (s) => yes(s.net.c) },
 ];
+// The fifth windblade, won with the fourth cup; once won it stays won.
+export const LOCKED = 4;
+export const canFly = (i) => i !== LOCKED || !!save.alize;
+export function winCraft() { if (save.alize || !(won(save, 'ouragan') || save.net.o)) return false; save.alize = 1; store(); return true; }
 export const has = (i) => i === 0 || save.colors.includes(i);
 export const colorOf = (id) => (has(save.paint[id]) ? save.paint[id] : 0);
 export const paintOf = (id, i) => COLORS[i]?.paint || PLAYER_LIVERY[id];
@@ -33,6 +37,6 @@ export function earn() {
   save.bestStreak = Math.max(save.bestStreak || 0, save.streak?.n || 0); const l = COLORS.map((_, i) => i).filter((i) => { const [a, b] = COLORS[i].need(save); return !has(i) && a >= b; });
   if (l.length) { save.colors = [...save.colors, ...l]; save.fresh = [...save.fresh, ...l]; } store(); return l;
 }
-const lock = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M6 11V8a6 6 0 0 1 12 0v3h2v11H4V11zm3 0h6V8a3 3 0 0 0-6 0z"/></svg>';
+export const lock = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M6 11V8a6 6 0 0 1 12 0v3h2v11H4V11zm3 0h6V8a3 3 0 0 0-6 0z"/></svg>';
 export const swatch = (id, i) => { const [a, b, m] = paintOf(id, i); return `background:linear-gradient(115deg,${m ? `${a},#fff 24%,${a} 48%` : a} 62%,${b} 62%)`; };
 export const swatches = (id) => COLORS.map((c, i) => `<button data-w="${i}" class="${has(i) ? '' : 'off'}" style="${swatch(id, i)}">${has(i) ? '' : lock}</button>`).join('');
