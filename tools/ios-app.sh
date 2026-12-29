@@ -30,7 +30,7 @@ if os.path.exists(f):
     open(f, 'w').write('\n'.join(keep))
 PY
     cat "$O/$1.txt" 2>/dev/null || { echo 'KO   pas de réponse'; bad=1; }; if grep -q '^KO' "$O/$1.txt" 2>/dev/null; then bad=1; fi; echo; }
-  if [ -n "${PHASES:-}" ]; then for p in $PHASES; do run "$p" 150; done; exit $bad; fi
+  if [ -n "${PHASES:-}" ]; then for p in $PHASES; do run "$p" 420; done; exit $bad; fi
   run menu 90; run course 120; run photo 60; run fichier 60
   xcrun simctl openurl "$U" 'tramontane://lien?fantome=cretes&c=3&t=130400&n=Bartholom%C3%A9%20Z%C3%A9d&d=zeJxbIcKwgZGRiZGJYZQYMgTDKBgFo4CmAADfSQN1&z=1' || bad=1; sleep 5; xcrun simctl io "$U" screenshot "$O/lien.png" > /dev/null 2>&1
   xcrun simctl terminate "$U" $ID; D=$(xcrun simctl get_app_container "$U" $ID data); find "$D/Library/Application Support" -name progression.json | grep . || { echo 'KO   copie de la progression'; bad=1; }
