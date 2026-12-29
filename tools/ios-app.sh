@@ -20,9 +20,12 @@ check)
     SIMCTL_CHILD_ESSAI="$O/$1.js" SIMCTL_CHILD_ESSAI_OUT="$O/$1.txt" xcrun simctl launch "$U" $ID -AppleLanguages "(fr)"
     for _ in $(seq "$2"); do [ -f "$O/$1.txt" ] && break; sleep 1; done; xcrun simctl io "$U" screenshot "$O/$1.png" > /dev/null 2>&1
     echo "== $1"; cat "$O/$1.txt" 2>/dev/null || { echo 'KO   pas de réponse'; bad=1; }; if grep -q '^KO' "$O/$1.txt" 2>/dev/null; then bad=1; fi; echo; }
-  if [ -n "${PHASES:-}" ]; then for p in $PHASES; do run "$p" 420; done; exit $bad; fi
+  # leaves the game as a player does (another app comes to the front), wipes the browser storage, starts again
+  copie() {
+    xcrun simctl launch "$U" $ID; sleep 25; xcrun simctl launch "$U" com.apple.Preferences; sleep 15; xcrun simctl terminate "$U" $ID; D=$(xcrun simctl get_app_container "$U" $ID data)
+    find "$D/Library/Application Support" -name progression.json | grep . || { echo 'KO   copie de la progression'; bad=1; }; rm -rf "${D:?}/Library/WebKit"; run copie 180; }
+  if [ -n "${PHASES:-}" ]; then for p in $PHASES; do if [ "$p" = copie ]; then copie; else run "$p" 420; fi; done; exit $bad; fi
   run menu 180; run course 240; run photo 150; run fichier 120
   export SIMCTL_CHILD_ESSAI_LIEN='tramontane://lien?fantome=cretes&c=3&t=130400&n=Bartholom%C3%A9%20Z%C3%A9d&d=zeJxbIcKwgZGRiZGJYZQYMgTDKBgFo4CmAADfSQN1&z=1'; run lien 180; unset SIMCTL_CHILD_ESSAI_LIEN
-  xcrun simctl terminate "$U" $ID; D=$(xcrun simctl get_app_container "$U" $ID data); find "$D/Library/Application Support" -name progression.json | grep . || { echo 'KO   copie de la progression'; bad=1; }
-  rm -rf "${D:?}/Library/WebKit"; run copie 120; exit $bad ;;
+  copie; exit $bad ;;
 esac

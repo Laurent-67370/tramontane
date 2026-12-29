@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-    inputs: { phases: { description: "Parties de l'essai (vide : toutes)", default: '' } }
+    inputs: { phases: { description: "Parties de l'essai (vide : toutes, et l'application est publiée)", default: '' } }
 permissions:
   contents: write
 concurrency:
@@ -25,7 +25,7 @@ jobs:
       - run: tools/ios-app.sh ipa
       - run: python3 tools/ios-source.py tramontane.ipa apps.json && cat apps.json
       - name: Publier l'application
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && !inputs.phases
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           gh release delete ios --yes --cleanup-tag || true
@@ -46,6 +46,6 @@ jobs:
         env: { PHASES: '${{ inputs.phases }}' }
         run: tools/ios-app.sh check essai
       - name: Joindre les captures de l'essai
-        if: always() && steps.check.outcome != 'skipped' && github.ref == 'refs/heads/main'
+        if: always() && steps.check.outcome != 'skipped' && github.ref == 'refs/heads/main' && !inputs.phases
         env: { GH_TOKEN: '${{ github.token }}' }
         run: gh release upload ios $(ls essai/*.png essai/*.jpg essai/*.txt 2>/dev/null) --clobber
