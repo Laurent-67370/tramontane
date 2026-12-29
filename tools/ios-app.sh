@@ -17,10 +17,10 @@ check)
   xcrun simctl boot "$U" || true; xcrun simctl bootstatus "$U" > /dev/null; xcrun simctl list devices | grep "$U"; xcrun simctl install "$U" ios/build/Build/Products/Debug-iphonesimulator/Tramontane.app; xcrun simctl privacy "$U" grant photos-add $ID
   bad=0; trap 'xcrun simctl shutdown "$U"' EXIT
   run() { # phase, seconds: launches the app with one part of the script
-    rm -f "${O:?}/${1:?}.txt"; sed "s/__PHASE__/$1/" tools/ios-app.js > "$O/$1.js"; xcrun simctl terminate "$U" $ID 2>/dev/null || true
+    rm -f "${O:?}/${1:?}.txt" "${O:?}/${1:?}.txt.pas"; sed "s/__PHASE__/$1/" tools/ios-app.js > "$O/$1.js"; xcrun simctl terminate "$U" $ID 2>/dev/null || true
     SIMCTL_CHILD_ESSAI="$O/$1.js" SIMCTL_CHILD_ESSAI_OUT="$O/$1.txt" xcrun simctl launch "$U" $ID -AppleLanguages "(fr)"
     for _ in $(seq "$2"); do [ -f "$O/$1.txt" ] && break; sleep 1; done; xcrun simctl io "$U" screenshot "$O/$1.png" > /dev/null 2>&1
-    echo "== $1"; cat "$O/$1.txt" 2>/dev/null || { echo 'KO   pas de réponse'; bad=1; }; if grep -q '^KO' "$O/$1.txt" 2>/dev/null; then bad=1; fi; echo; }
+    echo "== $1"; cat "$O/$1.txt" 2>/dev/null || { echo 'KO   pas de réponse, arrêté après :'; cat "$O/$1.txt.pas" 2>/dev/null || echo '(rien : la page ne répond pas)'; bad=1; }; if grep -q '^KO' "$O/$1.txt" 2>/dev/null; then bad=1; fi; echo; }
   # leaves the game as a player does (another app comes to the front), wipes the browser storage, starts again
   copie() {
     xcrun simctl launch "$U" $ID; sleep 25; xcrun simctl launch "$U" com.apple.Preferences; sleep 15; xcrun simctl terminate "$U" $ID; D=$(xcrun simctl get_app_container "$U" $ID data)

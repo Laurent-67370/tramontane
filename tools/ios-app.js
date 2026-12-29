@@ -1,8 +1,9 @@
 // Runs inside the iPhone app (see ios-app.sh), one phase per launch. Returns one line per check.
-const out = [], check = (ok, m) => out.push((ok ? 'ok   ' : 'KO   ') + m), wait = (ms) => new Promise((r) => setTimeout(r, ms)), until = async (f, m, s = 30) => { for (let i = 0; i < s * 10; i++) { try { const v = await f(); if (v) return v; } catch { /* not yet */ } await wait(100); } throw Error(m); }, $ = (q) => document.querySelector(q), tap = async (q) => (await until(() => $(q), q)).click();
+const out = window.__pas = [], check = (ok, m) => out.push((ok ? 'ok   ' : 'KO   ') + m), wait = (ms) => new Promise((r) => setTimeout(r, ms)), until = async (f, m, s = 30) => { for (let i = 0; i < s * 10; i++) { try { const v = await f(); if (v) return v; } catch { /* not yet */ } await wait(100); } throw Error(m); }, $ = (q) => document.querySelector(q), tap = async (q) => (await until(() => $(q), q)).click();
 const errs = []; addEventListener('error', (e) => errs.push(e.message)); const warn = console.warn; console.warn = (...a) => { errs.push(a.join(' ')); warn(...a); };
 try {
   await until(() => '__PHASE__' === 'lien' || ($('.home') && __game.mode === 'menu'), 'menu', 60); const N = TramontaneNative;
+  out.push('     menu affiché ' + Math.round(performance.now() / 1000) + ' s après l’ouverture');
   if ('__PHASE__' === 'menu') {
     out.push(`     ${$('.home header').textContent} | ${innerWidth}x${innerHeight} @${devicePixelRatio} | ${location.origin} | sûr : ${isSecureContext}`); out.push('     ' + navigator.userAgent);
     check(innerWidth > innerHeight, 'paysage'); check(!!$('[data-k=paste]') && !$('[data-k=inst]') && !$('[data-k=exit]'), 'menu : Coller un lien, ni Installer ni Quitter');

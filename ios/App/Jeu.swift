@@ -215,7 +215,8 @@ final class GameScreen: UIViewController, WKUIDelegate, WKNavigationDelegate {
             if let e { try? "KO   \(e as NSError)".write(toFile: to, atomically: true, encoding: .utf8) }
         }
         Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { t in
-            web.evaluateJavaScript("window.__essai") { r, _ in
+            web.evaluateJavaScript("window.__essai || '...' + (window.__pas || []).join('\\n')") { r, _ in
+                if let s = r as? String, s.hasPrefix("...") { try? s.write(toFile: to + ".pas", atomically: true, encoding: .utf8); return }
                 guard let s = r as? String, !s.isEmpty, t.isValid else { return }
                 t.invalidate()
                 try? s.write(toFile: to, atomically: true, encoding: .utf8)
