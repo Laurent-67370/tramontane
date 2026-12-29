@@ -7,6 +7,7 @@ export class Audio {
   start() {
     if (this.ctx) { if (this.ctx.state !== 'running' && !this.held) this.ctx.resume(); return; }
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const x = this.ctx = new C({ latencyHint: 'interactive' });
+    x.onstatechange = () => { if (x.state !== 'running' && x.state !== 'closed' && !this.held) x.resume().catch(() => {}); }; // iOS may interrupt the sound by itself
     const lim = x.createDynamicsCompressor(); lim.threshold.value = -9; lim.ratio.value = 8; lim.connect(x.destination);
     this.mg = x.createGain(); this.sg = x.createGain(); this.mg.connect(lim); this.sg.connect(lim); this.volumes();
     const n = this.noise = x.createBuffer(1, x.sampleRate * 2, x.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -18,14 +19,18 @@ export class Audio {
   }
   volumes() { if (!this.ctx) return; const t = this.ctx.currentTime; this.mg.gain.setTargetAtTime(this.opt.music * 0.6, t, 0.05); this.sg.gain.setTargetAtTime(this.opt.sfx * 0.85, t, 0.05); }
   hold(on) { this.held = on; if (this.ctx) on ? this.ctx.suspend() : this.ctx.resume(); }
+  // The old tune plays on until the new one is ready, then they cross: no silence while a circuit loads.
   async play(name) {
-    if (this.want === name) return; this.want = name; if (!this.ctx) return; const x = this.ctx; const old = this.cur; if (old) { old.g.gain.setTargetAtTime(0, x.currentTime, 0.25); old.s.stop(x.currentTime + 1.5); this.cur = null; }
-    if (!name) return;
-    try { let b, bad; for (const e of MUSIC_EXT) { try { const r = await fetch(`music/${name}.${e}`); if (!r.ok) throw Error(r.status); b = await x.decodeAudioData(await r.arrayBuffer()); break; } catch (err) { bad = err; } } if (!b) throw bad; if (this.want !== name) return; const s = x.createBufferSource(), g = x.createGain(); s.buffer = b; s.loop = true; if (MUSIC_EXT[0] === 'm4a') seam(b, s); g.gain.value = 0; g.gain.setTargetAtTime(1, x.currentTime, 0.15); s.connect(g).connect(this.mg); s.start(); this.cur = { s, g }; } catch (e) { console.warn('music', name, e); }
+    if (this.want === name) return; this.want = name; if (!this.ctx) return; const x = this.ctx, turn = this.turn = (this.turn || 0) + 1, fade = () => { const o = this.cur; if (!o) return; o.g.gain.setTargetAtTime(0, x.currentTime, 0.25); o.s.stop(x.currentTime + 1.5); this.cur = null; };
+    if (!name) return fade();
+    try { let b, bad; for (const e of MUSIC_EXT) { try { const r = await fetch(`music/${name}.${e}`); if (!r.ok) throw Error(r.status); b = await x.decodeAudioData(await r.arrayBuffer()); break; } catch (err) { bad = err; } } if (this.turn !== turn) return; if (!b) throw bad; fade(); const s = x.createBufferSource(), g = x.createGain(); s.buffer = b; s.loop = true; if (MUSIC_EXT[0] === 'm4a') seam(b, s); g.gain.value = 0; g.gain.setTargetAtTime(1, x.currentTime, 0.15); s.connect(g).connect(this.mg); s.start(); this.cur = { s, g }; } catch (e) { if (this.turn === turn) fade(); console.warn('music', name, e); }
   }
+  // Safari keeps every past instruction of a setting and reads them all again: after some minutes the sound broke up.
+  // So: only real changes, and the past is wiped each time.
+  glide(p, v, t, k) { if (Math.abs(v - (p.to ?? -1)) <= Math.abs(v) * 0.004) return; p.to = v; const now = p.value; p.cancelScheduledValues(0); p.setValueAtTime(now, t); p.setTargetAtTime(v, t, k); }
   engine(P, on) {
-    if (!this.ctx) return; const e = this.eng, t = this.ctx.currentTime, set = (p, v) => p.setTargetAtTime(v, t, 0.06), v = on && P ? P.v / 140 : 0, b = P && P.boost > 0 ? 1 : 0;
-    const f = 42 + v * 105 + b * 34 + (P?.drifting ? 7 : 0); e.o[0].frequency.setTargetAtTime(f, t, 0.05); e.o[1].frequency.setTargetAtTime(f * 1.5, t, 0.05); e.o[2].frequency.setTargetAtTime(f * 0.5, t, 0.05); set(e.lp.frequency, 260 + v * 1100 + b * 1700); set(e.g.gain, on ? 0.1 + v * 0.1 : 0); set(e.w.frequency, 700 + v * 1900 + b * 900); set(e.wg.gain, on ? 0.05 + v * 0.13 + b * 0.14 : 0); set(e.ag.gain, on ? v * v * 0.06 + (P.drafting ? 0.05 : 0) : 0); set(e.sg.gain, on ? Math.min(0.32, P.scrape * 0.3) + (P.drifting ? 0.07 : 0) : 0);
+    if (!this.ctx) return; const e = this.eng, t = this.ctx.currentTime, set = (p, v, k = 0.06) => this.glide(p, v, t, k), v = on && P ? P.v / 140 : 0, b = P && P.boost > 0 ? 1 : 0;
+    const f = 42 + v * 105 + b * 34 + (P?.drifting ? 7 : 0); set(e.o[0].frequency, f, 0.05); set(e.o[1].frequency, f * 1.5, 0.05); set(e.o[2].frequency, f * 0.5, 0.05); set(e.lp.frequency, 260 + v * 1100 + b * 1700); set(e.g.gain, on ? 0.1 + v * 0.1 : 0); set(e.w.frequency, 700 + v * 1900 + b * 900); set(e.wg.gain, on ? 0.05 + v * 0.13 + b * 0.14 : 0); set(e.ag.gain, on ? v * v * 0.06 + (P.drafting ? 0.05 : 0) : 0); set(e.sg.gain, on ? Math.min(0.32, P.scrape * 0.3) + (P.drifting ? 0.07 : 0) : 0);
   }
   tone(f0, f1, d, g = 0.2, type = 'sine', at = 0) { if (!this.ctx) return; const x = this.ctx, t = x.currentTime + at, o = x.createOscillator(), a = x.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + 0.006); a.gain.exponentialRampToValueAtTime(0.0008, t + d); o.connect(a).connect(this.sg); o.start(t); o.stop(t + d + 0.03); }
   burst(f0, f1, d, g = 0.3, q = 1, type = 'bandpass', at = 0) { if (!this.ctx) return; const x = this.ctx, t = x.currentTime + at, s = x.createBufferSource(), b = x.createBiquadFilter(), a = x.createGain(); s.buffer = this.noise; s.loop = true; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(f1, t + d); a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(0.0008, t + d); s.connect(b).connect(a).connect(this.sg); s.start(t, Math.random()); s.stop(t + d + 0.03); }

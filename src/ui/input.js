@@ -10,9 +10,12 @@ export class Input {
     addEventListener('devicemotion', (e) => { const g = e.accelerationIncludingGravity; if (g && g.x != null && !IOSAPP) lean(g.x, g.y, g.z, screen.orientation?.angle ?? window.orientation ?? 90, IOS ? -1 : 1); }); // Safari measures gravity the other way round
     window.__tilt = (x, y, z, o) => lean(x, y, z, o, -1); // iPhone app: same measure as Safari
     // Android forwards controllers itself; browsers are polled.
-    window.__pad = (x, y, b) => this.padState(x, y, b); this.build();
+    window.__pad = (x, y, b) => this.padState(x, y, b); addEventListener('pointerdown', () => this.byPad(false), true); this.build();
   }
+  // Playing with a controller: touch buttons hidden, menus show where you are. A finger on the screen undoes it.
+  byPad(on) { if (this.usesPad !== on) { this.usesPad = on; document.body.classList.toggle('bypad', on); } }
   padState(x, y, mask) {
+    if (mask || Math.abs(x) > 0.3 || Math.abs(y) > 0.3) this.byPad(true);
     const P = this.pad, on = (i) => !!(mask & (1 << i)), was = P.mask || 0, hit = (i) => on(i) && !(was & (1 << i)); P.x = Math.abs(x) < 0.14 ? 0 : x; P.drift = on(1) || on(2) || on(4) || on(6); // B X LB LT
     if (hit(0) || hit(5) || hit(7)) { if (this.playing) this.onBoost(); else if (hit(0)) this.onNav('ok'); } if (hit(1) && !this.playing) this.onNav('back'); if (hit(9)) this.onPause(); if (hit(3)) this.onCam();
     const d = Math.abs(x) > 0.6 ? (x < 0 ? 'left' : 'right') : Math.abs(y) > 0.6 ? (y < 0 ? 'up' : 'down') : ''; if (d && d !== P.dir) this.onNav(d); P.dir = d; P.mask = mask;
