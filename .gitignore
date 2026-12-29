@@ -13,3 +13,4 @@ ios/build/
 ios/Info.plist
 ios/*.xcodeproj/
 *.ipa
+/apps.json

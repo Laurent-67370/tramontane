@@ -10,9 +10,10 @@ concurrency:
   group: ios
   cancel-in-progress: true
 jobs:
-  build:
-    runs-on: macos-26
-    timeout-minutes: 45
+  # Intel Macs: GitHub often has no Apple Silicon one free, and drops the job after 15 minutes
+  ipa:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 } # the version is the number of commits
@@ -22,12 +23,29 @@ jobs:
       - run: brew list xcodegen > /dev/null 2>&1 || brew install -q xcodegen
       - run: npm run ios
       - run: tools/ios-app.sh ipa
-      - id: check
-        env: { PHASES: '${{ inputs.phases }}' }
-        run: tools/ios-app.sh check essai
-      - name: Publier l'application et les captures de l'essai
-        if: always() && steps.check.outcome != 'skipped' && github.ref == 'refs/heads/main'
+      - run: python3 tools/ios-source.py tramontane.ipa apps.json && cat apps.json
+      - name: Publier l'application
+        if: github.ref == 'refs/heads/main'
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           gh release delete ios --yes --cleanup-tag || true
-          gh release create ios tramontane.ipa $(ls essai/*.png essai/*.jpg essai/*.txt 2>/dev/null) --target "$GITHUB_SHA" --prerelease --title "Tramontane $(cat dist/version.txt), application iPhone (non signée)" --notes "Pour développeurs : cette application doit être signée avec un compte Apple avant de s'installer. Pour jouer tout de suite sur iPhone : https://laurent-67370.github.io/tramontane/"
+          gh release create ios tramontane.ipa apps.json --target "$GITHUB_SHA" --prerelease --title "Tramontane $(cat dist/version.txt) pour iPhone (non signé)" --notes "À ouvrir avec LiveContainer, SideStore ou AltStore. Sans application à installer : https://laurent-67370.github.io/tramontane/ dans Safari, puis Partager, Sur l'écran d'accueil."
+  essai:
+    needs: ipa
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 } # the version is the number of commits
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: brew list xcodegen > /dev/null 2>&1 || brew install -q xcodegen
+      - run: npm run ios
+      - id: check
+        env: { PHASES: '${{ inputs.phases }}' }
+        run: tools/ios-app.sh check essai
+      - name: Joindre les captures de l'essai
+        if: always() && steps.check.outcome != 'skipped' && github.ref == 'refs/heads/main'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release upload ios $(ls essai/*.png essai/*.jpg essai/*.txt 2>/dev/null) --clobber

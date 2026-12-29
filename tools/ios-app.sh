@@ -11,7 +11,7 @@ ipa)
   rm -rf ios/build/Payload; mkdir ios/build/Payload; cp -R ios/build/Build/Products/Release-iphoneos/Tramontane.app ios/build/Payload/
   (cd ios/build && zip -qry ../../tramontane.ipa Payload); ls -l tramontane.ipa ;;
 check)
-  O=$(mkdir -p "$2" && cd "$2" && pwd); xcodebuild "${X[@]}" -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 build
+  O=$(mkdir -p "$2" && cd "$2" && pwd); xcodebuild "${X[@]}" -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS="$(uname -m)" build
   U=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print(next(x['udid'] for k,l in sorted(json.load(sys.stdin)['devices'].items(), reverse=True) if '.iOS-' in k for x in l if x['name'].startswith('iPhone')))")
   xcrun simctl boot "$U" || true; xcrun simctl bootstatus "$U" > /dev/null; xcrun simctl list devices | grep "$U"; xcrun simctl install "$U" ios/build/Build/Products/Debug-iphonesimulator/Tramontane.app; xcrun simctl privacy "$U" grant photos-add $ID
   bad=0; trap 'xcrun simctl shutdown "$U"' EXIT
@@ -31,8 +31,8 @@ if os.path.exists(f):
 PY
     cat "$O/$1.txt" 2>/dev/null || { echo 'KO   pas de réponse'; bad=1; }; if grep -q '^KO' "$O/$1.txt" 2>/dev/null; then bad=1; fi; echo; }
   if [ -n "${PHASES:-}" ]; then for p in $PHASES; do run "$p" 420; done; exit $bad; fi
-  run menu 90; run course 120; run photo 60; run fichier 60
+  run menu 180; run course 240; run reflets 420; run photo 150; run fichier 120
   xcrun simctl openurl "$U" 'tramontane://lien?fantome=cretes&c=3&t=130400&n=Bartholom%C3%A9%20Z%C3%A9d&d=zeJxbIcKwgZGRiZGJYZQYMgTDKBgFo4CmAADfSQN1&z=1' || bad=1; sleep 5; xcrun simctl io "$U" screenshot "$O/lien.png" > /dev/null 2>&1
   xcrun simctl terminate "$U" $ID; D=$(xcrun simctl get_app_container "$U" $ID data); find "$D/Library/Application Support" -name progression.json | grep . || { echo 'KO   copie de la progression'; bad=1; }
-  rm -rf "${D:?}/Library/WebKit"; run copie 60; exit $bad ;;
+  rm -rf "${D:?}/Library/WebKit"; run copie 120; exit $bad ;;
 esac
