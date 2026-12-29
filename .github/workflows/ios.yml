@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs: { phases: { description: "Parties de l'essai (vide : toutes)", default: '' } }
 permissions:
   contents: write
 concurrency:
@@ -22,6 +23,7 @@ jobs:
       - run: npm run ios
       - run: tools/ios-app.sh ipa
       - id: check
+        env: { PHASES: '${{ inputs.phases }}' }
         run: tools/ios-app.sh check essai
       - name: Publier l'application et les captures de l'essai
         if: always() && steps.check.outcome != 'skipped' && github.ref == 'refs/heads/main'

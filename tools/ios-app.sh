@@ -1,6 +1,6 @@
 #!/bin/bash
 # iPhone app, on a Mac with Xcode and XcodeGen (brew install xcodegen). First: npm run build.
-# prepare: writes ios/Tramontane.xcodeproj    check <dir>: runs the game in a simulated iPhone    ipa: unsigned app
+# prepare: writes ios/Tramontane.xcodeproj    check <dir>: runs the game in a simulated iPhone (PHASES='menu course' for some parts)    ipa: unsigned app
 set -euo pipefail; cd "$(dirname "$0")/.."; V=$(cat dist/version.txt); ID=com.tramontane.game
 X=(-project ios/Tramontane.xcodeproj -scheme Tramontane -derivedDataPath ios/build "MARKETING_VERSION=$V" "CURRENT_PROJECT_VERSION=${V#*.}" CODE_SIGNING_ALLOWED=NO -quiet)
 case "$1" in
@@ -14,14 +14,15 @@ check)
   O=$(mkdir -p "$2" && cd "$2" && pwd); xcodebuild "${X[@]}" -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 build
   U=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print(next(x['udid'] for k,l in sorted(json.load(sys.stdin)['devices'].items(), reverse=True) if '.iOS-' in k for x in l if x['name'].startswith('iPhone')))")
   xcrun simctl boot "$U" || true; xcrun simctl bootstatus "$U" > /dev/null; xcrun simctl list devices | grep "$U"; xcrun simctl install "$U" ios/build/Build/Products/Debug-iphonesimulator/Tramontane.app; xcrun simctl privacy "$U" grant photos-add $ID
-  PORT=8931 node tools/ios-origin.mjs > "$O/origin.txt" & W=$!; bad=0; trap 'kill $W; xcrun simctl shutdown "$U"' EXIT
+  bad=0; trap 'xcrun simctl shutdown "$U"' EXIT
   run() { # phase, seconds: launches the app with one part of the script
     rm -f "${O:?}/${1:?}.txt"; sed "s/__PHASE__/$1/" tools/ios-app.js > "$O/$1.js"; xcrun simctl terminate "$U" $ID 2>/dev/null || true
-    SIMCTL_CHILD_ESSAI="$O/$1.js" SIMCTL_CHILD_ESSAI_OUT="$O/$1.txt" xcrun simctl launch "$U" $ID
+    SIMCTL_CHILD_ESSAI="$O/$1.js" SIMCTL_CHILD_ESSAI_OUT="$O/$1.txt" xcrun simctl launch "$U" $ID -AppleLanguages "(fr)"
     for _ in $(seq "$2"); do [ -f "$O/$1.txt" ] && break; sleep 1; done; xcrun simctl io "$U" screenshot "$O/$1.png" > /dev/null 2>&1
     echo "== $1"; cat "$O/$1.txt" 2>/dev/null || { echo 'KO   pas de réponse'; bad=1; }; if grep -q '^KO' "$O/$1.txt" 2>/dev/null; then bad=1; fi; echo; }
+  if [ -n "${PHASES:-}" ]; then for p in $PHASES; do run "$p" 150; done; exit $bad; fi
   run menu 90; run course 120; run photo 60; run fichier 60
   xcrun simctl openurl "$U" 'tramontane://lien?fantome=cretes&c=3&t=130400&n=Bartholom%C3%A9%20Z%C3%A9d&d=zeJxbIcKwgZGRiZGJYZQYMgTDKBgFo4CmAADfSQN1&z=1' || bad=1; sleep 5; xcrun simctl io "$U" screenshot "$O/lien.png" > /dev/null 2>&1
   xcrun simctl terminate "$U" $ID; D=$(xcrun simctl get_app_container "$U" $ID data); find "$D/Library/Application Support" -name progression.json | grep . || { echo 'KO   copie de la progression'; bad=1; }
-  rm -rf "${D:?}/Library/WebKit"; run copie 60; cat "$O/origin.txt"; exit $bad ;;
+  rm -rf "${D:?}/Library/WebKit"; run copie 60; exit $bad ;;
 esac

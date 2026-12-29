@@ -1,3 +1,0 @@
-// Stands in for the relay: accepts one WebSocket and prints where it says it comes from.
-import { createServer } from 'node:http'; import { createHash } from 'node:crypto';
-createServer().on('upgrade', (q, s) => { console.log('Origin:', q.headers.origin); s.on('error', () => {}); const m = Buffer.from(q.headers.origin || '?'); s.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${createHash('sha1').update(q.headers['sec-websocket-key'] + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64')}\r\n\r\n`); s.write(Buffer.concat([Buffer.from([0x81, m.length]), m])); }).listen(+process.env.PORT);

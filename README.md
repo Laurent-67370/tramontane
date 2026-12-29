@@ -29,7 +29,9 @@ Jeu de course antigravité en 3D, pour Android, iPhone et navigateur, seul ou ju
 
 - Les records faits dans Safari ne passent pas dans le jeu installé : emportez-les avec **Ma progression**.
 - Un lien reçu s'ouvre dans Safari. Pour y jouer dans le jeu installé, copiez-le et touchez **Coller un lien** dans le menu.
-- Les vibrations n'existent pas sur iPhone.
+- Les vibrations n'existent pas dans cette version web.
+
+**Application iPhone (iOS 16.4 ou plus récent) :** elle existe dans le dossier `ios`, avec les vibrations, la photothèque et le jeu complet sans connexion. Apple exige une signature pour l'installer : voir [Application iPhone](#application-iphone).
 
 **Hors ligne :** dès que le menu affiche « jouable hors ligne », tout le solo marche sans connexion, sur iPhone comme dans les autres navigateurs. Dans un onglet, seules les musiques déjà entendues sont gardées. Jouer à plusieurs demande toujours Internet.
 
@@ -188,6 +190,7 @@ cd android && ./gradlew assembleRelease
 | `src/net` | Liaison entre joueurs |
 | `src/audio`, `assets/music` | Sons et musiques (`tools/music.py` génère la bande-son, `npm run m4a` les copies pour iPhone) |
 | `android` | Application Android qui contient le jeu |
+| `ios` | Application iPhone et iPad qui contient le jeu (Swift, projet Xcode écrit par XcodeGen) |
 | `relay` | Relais du multijoueur |
 | `tools` | Construction et essais |
 
@@ -218,6 +221,14 @@ node tools/screens.mjs shots         # mise en page sur 13 tailles d'écran
 node tools/away.mjs silent shots     # hôte qui quitte un instant le jeu
 node tools/shot.mjs shots 12,13 10,20 high 4   # images 3D : circuits, secondes, qualité, aérolame
 ```
+
+### Application iPhone
+
+Sur un Mac avec Xcode : `brew install xcodegen`, `npm ci`, `npm run ios`, puis ouvrez `ios/Tramontane.xcodeproj`. Dans **Signing & Capabilities**, choisissez votre équipe et lancez le jeu sur l'iPhone branché.
+
+Sans Mac, GitHub Actions compile l'application à chaque publication, la lance dans un iPhone simulé (`tools/ios-app.sh check`) et dépose `tramontane.ipa` dans la version [`ios`](https://github.com/Laurent-67370/tramontane/releases/tag/ios). Ce fichier n'est pas signé : il ne s'installe pas tel quel. TestFlight et l'App Store demandent le programme développeur d'Apple (payant).
+
+Pour jouer en ligne depuis l'application, le relais doit accepter l'origine `tramontane://app` (`ORIGINS` dans `relay/wrangler.jsonc`).
 
 ### Publication et versions
 
