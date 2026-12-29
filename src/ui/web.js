@@ -5,7 +5,7 @@ export const IOSAPP = !!window.TramontaneNative?.ios; // the iPhone app (ios/)
 export const installed = () => N.standalone === true || matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches && !document.fullscreenElement;
 // Safari reads Ogg only since iOS 18.4: it gets AAC copies.
 export const MUSIC_EXT = IOSAPP ? ['m4a'] : !window.TramontaneNative && /^Apple/.test(N.vendor || '') ? ['m4a', 'ogg'] : ['ogg', 'm4a'];
-export const canBuzz = () => app() || !!N.vibrate;
+export const canBuzz = () => (app() && !TramontaneNative.still) || !!N.vibrate;
 // state: '' (needs a connection), 'game' (playable offline), a number of saved tunes, 'all'
 export const offline = { state: '', onchange: null };
 const set = (s) => { offline.state = s; offline.onchange?.(); };

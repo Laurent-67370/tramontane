@@ -12,7 +12,8 @@ ipa)
   (cd ios/build && zip -qry ../../tramontane.ipa Payload); ls -l tramontane.ipa ;;
 check)
   O=$(mkdir -p "$2" && cd "$2" && pwd); xcodebuild "${X[@]}" -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS="$(uname -m)" build
-  U=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print(next(x['udid'] for k,l in sorted(json.load(sys.stdin)['devices'].items(), reverse=True) if '.iOS-' in k for x in l if x['name'].startswith('iPhone')))")
+  KIND=iPhone; case " ${PHASES:-} " in *' ipad '*) KIND=iPad;; esac # the word ipad among the phases: on a simulated iPad
+  U=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print(next(x['udid'] for k,l in sorted(json.load(sys.stdin)['devices'].items(), reverse=True) if '.iOS-' in k for x in l if x['name'].startswith('$KIND')))")
   xcrun simctl boot "$U" || true; xcrun simctl bootstatus "$U" > /dev/null; xcrun simctl list devices | grep "$U"; xcrun simctl install "$U" ios/build/Build/Products/Debug-iphonesimulator/Tramontane.app; xcrun simctl privacy "$U" grant photos-add $ID
   bad=0; trap 'xcrun simctl shutdown "$U"' EXIT
   run() { # phase, seconds: launches the app with one part of the script
@@ -24,7 +25,7 @@ check)
   copie() {
     xcrun simctl launch "$U" $ID; sleep 25; xcrun simctl launch "$U" com.apple.Preferences; sleep 15; xcrun simctl terminate "$U" $ID; D=$(xcrun simctl get_app_container "$U" $ID data)
     find "$D/Library/Application Support" -name progression.json | grep . || { echo 'KO   copie de la progression'; bad=1; }; rm -rf "${D:?}/Library/WebKit"; run copie 180; }
-  if [ -n "${PHASES:-}" ]; then for p in $PHASES; do if [ "$p" = copie ]; then copie; else run "$p" 420; fi; done; exit $bad; fi
+  if [ -n "${PHASES:-}" ]; then for p in ${PHASES/ipad/}; do if [ "$p" = copie ]; then copie; else run "$p" 420; fi; done; exit $bad; fi
   run menu 180; run course 240; run photo 150; run fichier 120
   export SIMCTL_CHILD_ESSAI_LIEN='tramontane://lien?fantome=cretes&c=3&t=130400&n=Bartholom%C3%A9%20Z%C3%A9d&d=zeJxbIcKwgZGRiZGJYZQYMgTDKBgFo4CmAADfSQN1&z=1'; run lien 180; unset SIMCTL_CHILD_ESSAI_LIEN
   copie; exit $bad ;;

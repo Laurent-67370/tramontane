@@ -1,5 +1,6 @@
 import AVFoundation
 import CoreMotion
+import GameController
 import UIKit
 import WebKit
 
@@ -16,7 +17,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 
 final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
-    private let game = GameController()
+    private let game = GameScreen()
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
         guard let s = scene as? UIWindowScene else { return }
@@ -40,7 +41,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 }
 
 /// Hosts the game (bundled, fully offline) and gives it what a web page lacks on an iPhone.
-final class GameController: UIViewController, WKUIDelegate, WKNavigationDelegate {
+final class GameScreen: UIViewController, WKUIDelegate, WKNavigationDelegate {
     private static let home = URL(string: "tramontane://app/index.html")!
     private var web: WKWebView!
     private let motion = CMMotionManager()
@@ -54,7 +55,7 @@ final class GameController: UIViewController, WKUIDelegate, WKNavigationDelegate
         c.setURLSchemeHandler(Bundled(), forURLScheme: "tramontane")
         c.mediaTypesRequiringUserActionForPlayback = []
         c.allowsInlineMediaPlayback = true
-        c.userContentController.addUserScript(WKUserScript(source: Save.restore() + Self.bridge, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        c.userContentController.addUserScript(WKUserScript(source: Save.restore() + Self.bridge + (Self.buzzes ? "" : "TramontaneNative.still = true;"), injectionTime: .atDocumentStart, forMainFrameOnly: true))
         web = WKWebView(frame: .zero, configuration: c)
         web.uiDelegate = self
         web.navigationDelegate = self
@@ -86,6 +87,7 @@ final class GameController: UIViewController, WKUIDelegate, WKNavigationDelegate
     func leave() {
         js("window.__pause && __pause()")
         motion.stopDeviceMotionUpdates()
+        readPads(false)
         UIApplication.shared.isIdleTimerDisabled = false
         guard isViewLoaded else { return }
         web.evaluateJavaScript("localStorage.getItem('\(Save.key)')") { value, _ in if let s = value as? String { Save.write(s) } }
@@ -94,6 +96,7 @@ final class GameController: UIViewController, WKUIDelegate, WKNavigationDelegate
     func back() {
         js("window.__resume && __resume()")
         tilt(on: wantsTilt)
+        readPads(true)
         UIApplication.shared.isIdleTimerDisabled = true
     }
 
@@ -126,13 +129,38 @@ final class GameController: UIViewController, WKUIDelegate, WKNavigationDelegate
         }
     }
 
-    // Ready in advance, so that the shock is felt with the image.
-    private let light = UIImpactFeedbackGenerator(style: .light), medium = UIImpactFeedbackGenerator(style: .medium), heavy = UIImpactFeedbackGenerator(style: .heavy), alarm = UINotificationFeedbackGenerator()
+    // Ready in advance, so that the shock is felt with the image. Never touched on an iPad: it cannot vibrate, and each shock cut all the sound.
+    private static let buzzes = UIDevice.current.userInterfaceIdiom == .phone
+    private lazy var light = UIImpactFeedbackGenerator(style: .light)
+    private lazy var medium = UIImpactFeedbackGenerator(style: .medium)
+    private lazy var heavy = UIImpactFeedbackGenerator(style: .heavy)
+    private lazy var alarm = UINotificationFeedbackGenerator()
     private func vibrate(_ ms: Double) {
+        guard Self.buzzes else { return }
         if ms >= 200 { alarm.notificationOccurred(.error); alarm.prepare(); return }
         let g = ms >= 60 ? heavy : ms >= 35 ? medium : light
         g.impactOccurred()
         g.prepare()
+    }
+
+    // The page only sees a controller once it has been touched, so the app reads it and passes on what changes.
+    private var pads: CADisplayLink?, padSent = ""
+    private func readPads(_ on: Bool) {
+        pads?.invalidate(); pads = nil; padSent = ""
+        guard on else { return js("window.__pad && __pad(0,0,0)") }
+        let d = CADisplayLink(target: self, selector: #selector(readPad))
+        d.add(to: .main, forMode: .common)
+        pads = d
+    }
+    @objc private func readPad() {
+        guard let g = GCController.controllers().lazy.compactMap({ $0.extendedGamepad }).first else { return }
+        // Numbered as in a browser.
+        let b: [GCControllerButtonInput?] = [g.buttonA, g.buttonB, g.buttonX, g.buttonY, g.leftShoulder, g.rightShoulder, g.leftTrigger, g.rightTrigger, g.buttonOptions, g.buttonMenu]
+        let mask = b.enumerated().reduce(0) { $1.element?.isPressed == true ? $0 | 1 << $1.offset : $0 }
+        let cross = g.dpad, stick = g.leftThumbstick
+        let x = cross.xAxis.value != 0 ? cross.xAxis.value : stick.xAxis.value, y = cross.yAxis.value != 0 ? cross.yAxis.value : stick.yAxis.value
+        let now = String(format: "%.2f,%.2f,%d", locale: Locale(identifier: "en_US_POSIX"), x, -y, mask)
+        if now != padSent { padSent = now; js("window.__pad && __pad(\(now))") }
     }
 
     private var wantsTilt = false

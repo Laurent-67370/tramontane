@@ -225,7 +225,7 @@ function standings() {
   const o = [...cup.pts.keys()].sort((a, b) => cup.pts[b] - cup.pts[a] || a - b), me = o.indexOf(0) + 1, last = cup.round === 3, k = CUPS[cup.i].id; if (last) { const q = k + save.level; if (!save.cups[q] || me < save.cups[q]) save.cups[q] = me; store(); if (me <= 3) audio.sfx('finish'); } const top = o.slice(0, 8); if (!top.includes(0)) top[7] = 0;
   screen(`<h2>${last ? (me === 1 ? t('champion') : me <= 3 ? t('podium') : t('done')) : t('standings')}</h2><p class="sub">${pick(CUP_NAMES[k])}, ${cup.round + 1}/4</p><table>${top.map((i) => `<tr class="${i ? '' : 'me'}"><td>${o.indexOf(i) + 1}</td><td>${esc(i ? PILOTS[i] : t('you'))}</td><td></td><td>${cup.pts[i]} ${t('pts')}</td></tr>`).join('')}</table><nav class="row">${last ? '' : `<button class="cta" data-a="g" data-first>${t('next')}</button>`}<button data-a="q">${t('quit')}</button></nav>`, 'result', () => menu()); on('[data-a]', (b) => { if (b.dataset.a === 'g') { cup.round++; go(CUPS[cup.i].tracks[cup.round]); } else menu(); }); if (last) reward();
 }
-const buzz = (ms) => { if (!O.vib) return; if (window.TramontaneNative) TramontaneNative.vibrate(ms); else navigator.vibrate?.(ms); };
+const buzz = (ms) => { if (!O.vib || window.TramontaneNative?.still) return; if (window.TramontaneNative) TramontaneNative.vibrate(ms); else navigator.vibrate?.(ms); };
 // --- the finish in slow motion, and the photo. Both open over the current screen, which comes back as it was.
 function overlay(name) {
   const k = [...ui.childNodes], c = ui.className, b = backFn, m = mode, h = hudEl.hidden, o = orbit, v = online.view; mode = name; hudEl.hidden = true; if (race.online) online.view = name; view.ribbons.forEach((r) => r.reset());
@@ -258,7 +258,7 @@ function events() {
 const arrive = (next) => (O.replay && canSee() ? showFinale(next) : next());
 let lastT = 0, fpsA = 60, slow = 0, fast = 0, over = 0;
 function frame(now) {
-  requestAnimationFrame(frame); const raw = Math.min(0.25, (now - lastT) / 1000 || 0.016); lastT = now; if (busy || !race || document.hidden) return; const dt = Math.min(0.05, raw); input.poll(); fpsA += (1 / raw - fpsA) * 0.05;
+  requestAnimationFrame(frame); const raw = Math.min(0.25, (now - lastT) / 1000 || 0.016); lastT = now; if (busy || !race || document.hidden) return; const dt = Math.min(0.05, raw); input.poll(); audio.watch(now); fpsA += (1 / raw - fpsA) * 0.05;
   if (mode === 'photo' && photo) { view.render(0, photo.o); if (!(race.online && online.racing)) return; }
   else if (paused) return;
   const live = race.online && online.racing; if (live) online.frame(mode === 'race' && !auto ? input.read() : null);
@@ -290,7 +290,7 @@ async function boot() {
   const back = () => { if (mode !== 'off') audio.hold(false); online.wake(); }, away = () => { pause(); audio.hold(true); }; document.addEventListener('visibilitychange', () => (document.hidden ? away() : back())); window.__pause = away; window.__resume = back; window.__back = () => { if (mode === 'race' && !paused && !auto) { pause(); return true; } if (backFn) { audio.sfx('back'); backFn(); return true; } return false; };
   $('#gl').addEventListener('webglcontextlost', (e) => { e.preventDefault(); setTimeout(() => location.reload(), 300); });
   if (document.fonts) await Promise.race([Promise.all([document.fonts.load('800 20px "Saira Condensed"'), document.fonts.load('600 20px "Saira Condensed"')]), new Promise((r) => setTimeout(r, 1500))]);
-  follow(() => busy || ['race', 'load', 'watch', 'replay', 'photo'].includes(mode) || !!online.net); window.__game = { get race() { return race; }, get mode() { return mode; }, get online() { return online; }, get finale() { return finale; }, view, save, input }; offline.onchange = offLabel; await menu(true); reward(); requestAnimationFrame(frame); keepOffline();
+  follow(() => busy || ['race', 'load', 'watch', 'replay', 'photo'].includes(mode) || !!online.net); window.__game = { get race() { return race; }, get mode() { return mode; }, get online() { return online; }, get finale() { return finale; }, view, save, input, audio }; offline.onchange = offLabel; await menu(true); reward(); requestAnimationFrame(frame); keepOffline();
   const q = new URLSearchParams(location.search), fd = +q.get('defi'), ft = +q.get('t') / 1000; if (q.has('defi')) { history.replaceState(null, '', location.pathname); if (fd === dayOf() && ft > 20 && ft < 1200) { save.rival = { day: fd, total: ft, name: cleanName(q.get('n')) }; store(); } challenge(); }
   const hash = () => { const s = location.hash.slice(1); if (!s.startsWith('fantome=')) return; history.replaceState(null, '', location.pathname); pending = s; openLink(); }; addEventListener('hashchange', hash); hash();
   window.__link = () => { const s = window.TramontaneNative?.link?.(); if (s) { pending = s; openLink(); } }; window.__link();

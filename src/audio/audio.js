@@ -1,4 +1,4 @@
-import { MUSIC_EXT } from '../ui/web.js';
+import { MUSIC_EXT, IOSAPP } from '../ui/web.js';
 // Music is streamed from the bundled soundtrack; every effect is synthesised.
 // AAC pads both ends with a little silence: loop between them.
 function seam(b, s) { const c = [0, b.numberOfChannels - 1].map((k) => b.getChannelData(k)), n = b.length, quiet = (i) => Math.abs(c[0][i]) + Math.abs(c[1][i]) < 2e-4; let i = 0, j = 0; while (i < 4096 && quiet(i)) i++; while (j < 4096 && quiet(n - 1 - j)) j++; s.loopStart = i / b.sampleRate; s.loopEnd = (n - j) / b.sampleRate; }
@@ -18,6 +18,8 @@ export class Audio {
     if (this.want) { const w = this.want; this.want = null; this.play(w); }
   }
   volumes() { if (!this.ctx) return; const t = this.ctx.currentTime; this.mg.gain.setTargetAtTime(this.opt.music * 0.6, t, 0.05); this.sg.gain.setTargetAtTime(this.opt.sfx * 0.85, t, 0.05); }
+  // Sound that did not start, or that the system cut: ask again every second. The iPhone app needs no first touch.
+  watch(now) { if (now - (this.seen || 0) < 1000) return; this.seen = now; if (this.held || document.hidden) return; if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); } else if (IOSAPP) this.start(); }
   hold(on) { this.held = on; if (this.ctx) on ? this.ctx.suspend() : this.ctx.resume(); }
   // The old tune plays on until the new one is ready, then they cross: no silence while a circuit loads.
   async play(name) {
