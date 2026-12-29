@@ -1,3 +1,4 @@
+import { shadowsWork } from './probe.js';
 import * as THREE from 'three';
 import { BIOMES } from './biomes.js';
 import { bakeSky, skyDome, sunDir } from './sky.js';
@@ -15,7 +16,7 @@ const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 
 export class View {
   constructor(canvas) {
-    const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false }); r.toneMapping = THREE.NoToneMapping; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false;
+    const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false }); r.toneMapping = THREE.NoToneMapping; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false; this.shades = shadowsWork(r.getContext()); r.resetState();
     this.post = new Post(r); this.cam = new THREE.PerspectiveCamera(66, 2, 0.4, 9000); this.uTime = { value: 0 }; this.t = 0; this.dyn = 1; this.camMode = 0; this.shake = 0; this.q = QUALITY.mid; this.f = newFrame(); this.f2 = newFrame(); this.f3 = newFrame(); this.up = new THREE.Vector3(0, 1, 0); this.crt = 0; this.blurAmt = 1; this.resize();
   }
   setQuality(k) { this.q = QUALITY[k] || QUALITY.mid; this.dyn = 1; this.resize(); }
@@ -28,7 +29,7 @@ export class View {
     S.fog = new THREE.FogExp2(mood.hor, mood.fog); await tick(0.1);
     this.sky = bakeSky(this.r, mood, q.sky); this.dome = skyDome(this.sky, mood); S.add(this.dome);
     const sd = this.sd = sunDir(mood), sun = this.sun = new THREE.DirectionalLight(mood.sun, mood.sunI * 0.92); sun.position.copy(sd).multiplyScalar(300); S.add(sun, sun.target);
-    this.r.shadowMap.enabled = q.shadow > 0; if (q.shadow) { sun.castShadow = true; sun.shadow.mapSize.set(q.shadow, q.shadow); const c = sun.shadow.camera; c.left = c.bottom = -95; c.right = c.top = 95; c.near = 1; c.far = 620; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.35; }
+    const lit = this.r.shadowMap.enabled = q.shadow > 0 && this.shades; if (lit) { sun.castShadow = true; sun.shadow.mapSize.set(q.shadow, q.shadow); const c = sun.shadow.camera; c.left = c.bottom = -95; c.right = c.top = 95; c.near = 1; c.far = 620; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.35; }
     await tick(0.25); const land = this.land = buildTerrain(T, T.def.biome, biome, mood, this.uTime, this.sky, q.hi); S.add(land.group);
     await tick(0.5); S.add(buildRoad(T, biome, mood, this.uTime)); await tick(0.65); this.props = buildProps(T, T.def.biome, biome, mood, land, this.uTime, q.hi); S.add(this.props.group);
     await tick(0.85); // surroundings become the light and the reflections

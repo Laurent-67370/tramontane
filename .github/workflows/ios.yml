@@ -30,4 +30,4 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           gh release delete ios --yes --cleanup-tag || true
-          gh release create ios tramontane.ipa essai/*.png --target "$GITHUB_SHA" --prerelease --title "Tramontane $(cat dist/version.txt), application iPhone (non signée)" --notes "Pour développeurs : cette application doit être signée avec un compte Apple avant de s'installer. Pour jouer tout de suite sur iPhone : https://laurent-67370.github.io/tramontane/"
+          gh release create ios tramontane.ipa $(ls essai/*.png essai/*.jpg 2>/dev/null) --target "$GITHUB_SHA" --prerelease --title "Tramontane $(cat dist/version.txt), application iPhone (non signée)" --notes "Pour développeurs : cette application doit être signée avec un compte Apple avant de s'installer. Pour jouer tout de suite sur iPhone : https://laurent-67370.github.io/tramontane/"
