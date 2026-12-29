@@ -2,7 +2,7 @@
 const out = [], check = (ok, m) => out.push((ok ? 'ok   ' : 'KO   ') + m), wait = (ms) => new Promise((r) => setTimeout(r, ms)), until = async (f, m, s = 30) => { for (let i = 0; i < s * 10; i++) { try { const v = await f(); if (v) return v; } catch { /* not yet */ } await wait(100); } throw Error(m); }, $ = (q) => document.querySelector(q), tap = async (q) => (await until(() => $(q), q)).click();
 const errs = []; addEventListener('error', (e) => errs.push(e.message)); const warn = console.warn; console.warn = (...a) => { errs.push(a.join(' ')); warn(...a); };
 try {
-  await until(() => $('.home') && __game.mode === 'menu', 'menu', 60); const N = TramontaneNative;
+  await until(() => '__PHASE__' === 'lien' || ($('.home') && __game.mode === 'menu'), 'menu', 60); const N = TramontaneNative;
   if ('__PHASE__' === 'menu') {
     out.push(`     ${$('.home header').textContent} | ${innerWidth}x${innerHeight} @${devicePixelRatio} | ${location.origin} | sûr : ${isSecureContext}`); out.push('     ' + navigator.userAgent);
     check(innerWidth > innerHeight, 'paysage'); check(!!$('[data-k=paste]') && !$('[data-k=inst]') && !$('[data-k=exit]'), 'menu : Coller un lien, ni Installer ni Quitter');
@@ -14,16 +14,11 @@ try {
   }
   if ('__PHASE__' === 'course') {
     check(__game.save.name === 'Alba' && __game.save.rec.azur?.total === 123.4, 'progression gardée après fermeture'); await tap('[data-k=trial]'); await tap('[data-t="0"]'); await tap('[data-go]'); await until(() => __game.mode === 'race' && __game.race.t > 4, 'course', 90);
-    check(__game.race.player.v > 20, 'machine lancée'); let n = 0; const s = performance.now(); await new Promise((ok) => { const f = () => { n++; performance.now() - s > 3000 ? ok() : requestAnimationFrame(f); }; f(); }); out.push(`     ${(n / 3).toFixed(0)} images par seconde dans le simulateur`); check(__game.view.r.getContext().getError() === 0, 'WebGL sans erreur');
-  }
-  if ('__PHASE__' === 'reflets') {
-out.push('     ombres : ' + __game.view.shades); { const v = __game.view, r = v.render.bind(v); let a = null; await wait(1500); await new Promise((ok) => { v.render = (dt, o) => { a = o; r(dt, o); window.requestAnimationFrame = () => 0; v.render = r; setTimeout(ok, 100); }; }); const S = v.scene, sun = v.sun, mats = new Set(); S.traverse((o) => { for (const m of [].concat(o.material || [])) mats.add(m); }); const dirty = () => mats.forEach((m) => { m.needsUpdate = true; });
-  const pic = (n) => { r(0, a); const c = document.createElement('canvas'); c.width = 656; c.height = Math.round(656 * innerHeight / innerWidth); c.getContext('2d').drawImage(v.r.domElement, 0, 0, c.width, c.height); out.push(`IMG ${n} ${c.toDataURL('image/jpeg', 0.7).split(',')[1]}`); };
-  out.push(`     dyn ${v.dyn} ${v.r.domElement.width}x${v.r.domElement.height} ombres ${v.r.shadowMap.enabled} ${v.r.shadowMap.type} soleil ${sun.intensity}`); pic('base'); const road = [...mats].filter((m) => m.normalMap && m.map && m.roughnessMap); out.push('     matériaux route ' + road.length); const keep = road.map((m) => m.normalMap); road.forEach((m) => { m.normalMap = null; m.needsUpdate = true; }); pic('sansrelief'); road.forEach((m, k) => { m.normalMap = keep[k]; m.needsUpdate = true; });
-  const i = sun.intensity, cs = sun.castShadow; sun.castShadow = false; dirty(); pic('sansombre'); sun.castShadow = cs; dirty(); sun.intensity = 0; pic('sanssoleil'); sun.intensity = i; }
+    check(__game.race.player.v > 20, 'machine lancée'); out.push('     ombres calculées correctement par cet appareil : ' + __game.view.shades); let n = 0; const s = performance.now(); await new Promise((ok) => { const f = () => { n++; performance.now() - s > 3000 ? ok() : requestAnimationFrame(f); }; f(); }); out.push(`     ${(n / 3).toFixed(0)} images par seconde dans le simulateur`); check(__game.view.r.getContext().getError() === 0, 'WebGL sans erreur');
   }
   if ('__PHASE__' === 'photo') { const c = document.createElement('canvas'); c.width = c.height = 64; let k = ''; window.__file = (x) => { k = x; }; check(N.savePhoto(c.toDataURL('image/jpeg').split(',')[1], 'x.jpg') === '', 'photo reçue'); await until(() => k, 'réponse photo', 20); check(k === 'photo', 'photo dans la photothèque : ' + k); check(N.sendPhoto(c.toDataURL('image/jpeg').split(',')[1], 'tramontane-essai.jpg'), 'envoi de photo'); await wait(3000); }
   if ('__PHASE__' === 'fichier') { await tap('[data-k=options]'); await tap('[data-pr]'); await tap('[data-s]'); await wait(4000); check(true, 'sauvegarde demandée'); }
+  if ('__PHASE__' === 'lien') { await until(() => document.body.textContent.includes('Bartholomé'), 'fantôme du lien'); check(true, 'lien de fantôme ouvert'); }
   if ('__PHASE__' === 'copie') check(__game.save.name === 'Alba', 'progression retrouvée depuis la copie');
 } catch (e) { check(false, e.message + ' ' + (e.stack || '').slice(0, 200)); }
 if (errs.length) check(false, 'erreurs : ' + errs.slice(0, 4).join(' | ')); return out.join('\n');

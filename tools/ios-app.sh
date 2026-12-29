@@ -19,20 +19,10 @@ check)
     rm -f "${O:?}/${1:?}.txt"; sed "s/__PHASE__/$1/" tools/ios-app.js > "$O/$1.js"; xcrun simctl terminate "$U" $ID 2>/dev/null || true
     SIMCTL_CHILD_ESSAI="$O/$1.js" SIMCTL_CHILD_ESSAI_OUT="$O/$1.txt" xcrun simctl launch "$U" $ID -AppleLanguages "(fr)"
     for _ in $(seq "$2"); do [ -f "$O/$1.txt" ] && break; sleep 1; done; xcrun simctl io "$U" screenshot "$O/$1.png" > /dev/null 2>&1
-    echo "== $1"; python3 - "$O" "$1" <<'PY'
-import base64, os, sys
-d, n = sys.argv[1:]; f = f'{d}/{n}.txt'
-if os.path.exists(f):
-    keep = []
-    for l in open(f).read().split('\n'):
-        if l.startswith('IMG '): _, k, b = l.split(' '); open(f'{d}/{n}-{k}.jpg', 'wb').write(base64.b64decode(b))
-        else: keep.append(l)
-    open(f, 'w').write('\n'.join(keep))
-PY
-    cat "$O/$1.txt" 2>/dev/null || { echo 'KO   pas de réponse'; bad=1; }; if grep -q '^KO' "$O/$1.txt" 2>/dev/null; then bad=1; fi; echo; }
+    echo "== $1"; cat "$O/$1.txt" 2>/dev/null || { echo 'KO   pas de réponse'; bad=1; }; if grep -q '^KO' "$O/$1.txt" 2>/dev/null; then bad=1; fi; echo; }
   if [ -n "${PHASES:-}" ]; then for p in $PHASES; do run "$p" 420; done; exit $bad; fi
-  run menu 180; run course 240; run reflets 420; run photo 150; run fichier 120
-  xcrun simctl openurl "$U" 'tramontane://lien?fantome=cretes&c=3&t=130400&n=Bartholom%C3%A9%20Z%C3%A9d&d=zeJxbIcKwgZGRiZGJYZQYMgTDKBgFo4CmAADfSQN1&z=1' || bad=1; sleep 5; xcrun simctl io "$U" screenshot "$O/lien.png" > /dev/null 2>&1
+  run menu 180; run course 240; run photo 150; run fichier 120
+  export SIMCTL_CHILD_ESSAI_LIEN='tramontane://lien?fantome=cretes&c=3&t=130400&n=Bartholom%C3%A9%20Z%C3%A9d&d=zeJxbIcKwgZGRiZGJYZQYMgTDKBgFo4CmAADfSQN1&z=1'; run lien 180; unset SIMCTL_CHILD_ESSAI_LIEN
   xcrun simctl terminate "$U" $ID; D=$(xcrun simctl get_app_container "$U" $ID data); find "$D/Library/Application Support" -name progression.json | grep . || { echo 'KO   copie de la progression'; bad=1; }
   rm -rf "${D:?}/Library/WebKit"; run copie 120; exit $bad ;;
 esac

@@ -20,7 +20,10 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
         guard let s = scene as? UIWindowScene else { return }
-        game.keep(options.urlContexts)
+        game.keep(options.urlContexts.first?.url)
+        #if DEBUG
+        if let l = ProcessInfo.processInfo.environment["ESSAI_LIEN"] { game.keep(URL(string: l)) }
+        #endif
         let w = UIWindow(windowScene: s)
         w.rootViewController = game
         w.makeKeyAndVisible()
@@ -28,7 +31,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func scene(_ scene: UIScene, openURLContexts urls: Set<UIOpenURLContext>) {
-        game.keep(urls)
+        game.keep(urls.first?.url)
         game.js("window.__link && __link()")
     }
 
@@ -75,8 +78,8 @@ final class GameController: UIViewController, WKUIDelegate, WKNavigationDelegate
     func js(_ code: String) { if isViewLoaded { web.evaluateJavaScript(code) } }
 
     // tramontane://lien?... : a friend's run, handed over by the browser. The page checks its content.
-    func keep(_ urls: Set<UIOpenURLContext>) {
-        guard let u = urls.first?.url, u.scheme == "tramontane", u.host == "lien" else { return }
+    func keep(_ url: URL?) {
+        guard let u = url, u.scheme == "tramontane", u.host == "lien" else { return }
         link = String((URLComponents(url: u, resolvingAgainstBaseURL: false)?.percentEncodedQuery ?? "").prefix(16000))
     }
 
@@ -179,10 +182,16 @@ final class GameController: UIViewController, WKUIDelegate, WKNavigationDelegate
         let env = ProcessInfo.processInfo.environment
         guard !tried, let from = env["ESSAI"], let to = env["ESSAI_OUT"], let code = try? String(contentsOfFile: from, encoding: .utf8) else { return }
         tried = true
-        web.callAsyncJavaScript(code, arguments: [:], in: nil, in: .page) { r in
-            let s: String
-            switch r { case .success(let v): s = v as? String ?? "KO   sans réponse"; case .failure(let e): s = "KO   \(e as NSError)" }
-            try? s.write(toFile: to, atomically: true, encoding: .utf8)
+        // the page keeps the promise and the result: iOS may drop the answer of a long asynchronous call
+        web.evaluateJavaScript("window.__essai = ''; window.__p = (async () => {\(code)\n})().then((r) => { window.__essai = r; }); 0") { _, e in
+            if let e { try? "KO   \(e as NSError)".write(toFile: to, atomically: true, encoding: .utf8) }
+        }
+        Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { t in
+            web.evaluateJavaScript("window.__essai") { r, _ in
+                guard let s = r as? String, !s.isEmpty, t.isValid else { return }
+                t.invalidate()
+                try? s.write(toFile: to, atomically: true, encoding: .utf8)
+            }
         }
     }
     #endif
