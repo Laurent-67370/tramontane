@@ -2,7 +2,7 @@
 
 Jeu de course antigravité en 3D, pour Android, iPhone et navigateur, seul ou jusqu'à 8 en ligne. Tout est original : machines, circuits, décors, sons et musiques. Il s'inspire des courses futuristes à très grande vitesse des années 90, sans en reprendre de contenu.
 
-**[Jouer dans le navigateur](https://laurent-67370.github.io/tramontane/)** · **[Télécharger l'APK Android](https://github.com/Laurent-67370/tramontane/releases/tag/apk)**
+**[Jouer dans le navigateur](https://laurent-67370.github.io/tramontane/)** · **[Télécharger l'APK Android](https://github.com/Laurent-67370/tramontane/releases/tag/apk)** · **[Application iPhone et iPad](#installer)**
 
 ![Six circuits : calanque, ville de nuit, forêt d'automne, banquise, désert et volcan](docs/apercu.jpg)
 
@@ -19,19 +19,30 @@ Jeu de course antigravité en 3D, pour Android, iPhone et navigateur, seul ou ju
 - **19 couleurs** à débloquer
 - **Le Souffle :** l'aspiration derrière un rival recharge vos poussées
 - Français, anglais, japonais ; filtre télé cathodique
-- Sans publicité ni compte. L'APK se joue hors ligne, sauf le multijoueur ; avec Internet, le menu demande seulement à GitHub s'il existe une nouvelle version
+- Sans publicité ni compte. Les applications se jouent hors ligne, sauf le multijoueur ; avec Internet, le menu de l'APK et du navigateur demande seulement à GitHub s'il existe une nouvelle version
 
 ## Installer
 
 **Android (8 ou plus récent) :** ouvrez [`tramontane.apk`](https://github.com/Laurent-67370/tramontane/releases/tag/apk) sur le téléphone et autorisez l'installation. Pour mettre à jour, touchez **Mettre à jour** quand le menu signale une nouvelle version : le jeu télécharge puis installe lui-même la nouvelle version. La première fois, Android demande d'autoriser Tramontane à installer des applications ; il peut aussi demander une confirmation (toujours sur Xiaomi, Redmi et POCO). Si l'installation n'aboutit pas, touchez **Installer** dans le message du jeu. Le jeu se ferme ensuite : rouvrez-le, les records sont conservés. L'installation attend toujours la fin d'une course ou la sortie d'un salon.
 
-**iPhone et iPad :** ouvrez [la page du jeu](https://laurent-67370.github.io/tramontane/) dans Safari, touchez **Partager**, puis **Sur l'écran d'accueil**. Ouvrez ensuite Tramontane depuis son icône, avec Internet la première fois : le jeu et ses musiques (environ 17 Mo) s'enregistrent. Les mises à jour se font avec le bouton du menu.
+**iPhone et iPad, avec Safari (le plus simple) :** ouvrez [la page du jeu](https://laurent-67370.github.io/tramontane/), touchez **Partager**, puis **Sur l'écran d'accueil**. Ouvrez ensuite Tramontane depuis son icône, avec Internet la première fois : le jeu et ses musiques (environ 17 Mo) s'enregistrent. Les mises à jour se font avec le bouton du menu.
 
-- Les records faits dans Safari ne passent pas dans le jeu installé : emportez-les avec **Ma progression**.
-- Un lien reçu s'ouvre dans Safari. Pour y jouer dans le jeu installé, copiez-le et touchez **Coller un lien** dans le menu.
-- Les vibrations n'existent pas dans cette version web.
+**iPhone et iPad, avec l'application (iOS 16.4 ou plus récent) :** version de test, avec les vibrations de l'iPhone, l'enregistrement des photos dans la photothèque et le jeu complet dès l'installation, sans connexion. Elle n'est pas sur l'App Store et le fichier n'est pas signé :
 
-**Application iPhone (iOS 16.4 ou plus récent) :** elle existe dans le dossier `ios`, avec les vibrations, la photothèque et le jeu complet sans connexion. Le fichier `tramontane.ipa` n'est pas signé et s'ouvre avec LiveContainer, SideStore ou AltStore : voir [Application iPhone](#application-iphone).
+- **LiveContainer :** téléchargez [`tramontane.ipa`](https://github.com/Laurent-67370/tramontane/releases/download/ios/tramontane.ipa), touchez **+** et choisissez le fichier. Pour mettre à jour, reprenez le fichier.
+- **SideStore ou AltStore :** ajoutez cette source, puis installez le jeu. Les nouvelles versions y apparaissent.
+
+```
+https://github.com/Laurent-67370/tramontane/releases/download/ios/apps.json
+```
+
+| | Safari | Application |
+|---|---|---|
+| **Vibrations** | Non | Oui, sur iPhone |
+| **Mise à jour** | Bouton du menu | SideStore, AltStore, ou en reprenant le fichier |
+| **Lien reçu** | S'ouvre dans Safari | Copiez-le, puis **Coller un lien** dans le menu |
+
+Safari, le jeu installé sur l'écran d'accueil et l'application ont chacun leurs records : passez-les de l'un à l'autre avec **Ma progression**. Pour un lien reçu, le jeu de l'écran d'accueil a lui aussi le bouton **Coller un lien**.
 
 **Hors ligne :** dès que le menu affiche « jouable hors ligne », tout le solo marche sans connexion, sur iPhone comme dans les autres navigateurs. Dans un onglet, seules les musiques déjà entendues sont gardées. Jouer à plusieurs demande toujours Internet.
 
@@ -64,7 +75,7 @@ Si l'image saccade, passez « Qualité d'image » sur « Légère » dans les op
 - **Élimination :** 6 pilotes, 5 tours. À la fin de chaque tour, la dernière machine sort ; il n'en reste qu'une à l'arrivée. Une machine détruite compte comme la sortie du tour.
 - **Contre-la-montre :** seul contre votre fantôme, ou contre celui d'un ami.
 - **Défi du jour :** chaque jour, un circuit et une machine imposés, les mêmes pour tout le monde. Essais illimités contre votre meilleur fantôme du jour ; le jeu compte aussi les jours de suite. **Partager** envoie votre course ; le lendemain, le lien reste jouable en contre-la-montre.
-- **Fantôme à partager :** après un contre-la-montre ou un défi, **Partager** crée un lien qui contient votre meilleure course. Votre ami court contre votre machine, dans le navigateur ou dans l'APK (**Ouvrir dans l'application**). Rien n'est envoyé à un serveur : la course est dans le lien.
+- **Fantôme à partager :** après un contre-la-montre ou un défi, **Partager** crée un lien qui contient votre meilleure course. Votre ami court contre votre machine, dans le navigateur, dans l'APK (**Ouvrir dans l'application**) ou sur iPhone (**Coller un lien**). Rien n'est envoyé à un serveur : la course est dans le lien.
 - **En ligne :** jusqu'à 8 joueurs, voir [Jouer en ligne](#jouer-en-ligne).
 
 ### À l'envers
@@ -77,7 +88,7 @@ Le bouton **À l'envers**, au choix du circuit ou de la coupe, inverse le sens d
 
 Quand vous passez l'arrivée, les dernières secondes sont rejouées au ralenti. Touchez l'écran pour passer ; l'option **Ralenti d'arrivée** le désactive. **Revoir l'arrivée** le relance depuis les résultats.
 
-**Photo** se trouve dans la pause (en solo), pendant le ralenti et sur les résultats. Glissez pour tourner autour de la machine, pincez (ou molette) pour zoomer, choisissez le moment, puis prenez la photo. Sur Android 10 ou plus récent, elle va dans la galerie, album Tramontane.
+**Photo** se trouve dans la pause (en solo), pendant le ralenti et sur les résultats. Glissez pour tourner autour de la machine, pincez (ou molette) pour zoomer, choisissez le moment, puis prenez la photo. Sur Android 10 ou plus récent, elle va dans la galerie, album Tramontane ; dans l'application iPhone, elle va dans la photothèque.
 
 ### Sauvegarde
 
@@ -140,7 +151,7 @@ Alizé est visible en 3D avant même d'être débloquée. Les rivaux ne la pilot
 ![Salon à deux joueurs, réglé sur un championnat en équipe](docs/salon.jpg)
 
 1. Dans **En ligne**, un joueur crée un salon et partage son code ou le lien.
-2. Jusqu'à 7 autres le rejoignent, depuis l'APK ou un navigateur.
+2. Jusqu'à 7 autres le rejoignent, depuis l'APK, l'application iPhone ou un navigateur.
 3. L'hôte choisit une course simple, un championnat ou une élimination, le circuit et son sens, le niveau des pilotes virtuels ou aucun, puis lance la course.
 
 **Duel :** ce bouton crée un salon réservé à deux joueurs, sans pilotes virtuels au départ. L'hôte peut en ajouter.
@@ -226,18 +237,19 @@ node tools/shot.mjs shots 12,13 10,20 high 4   # images 3D : circuits, secondes,
 
 Sur un Mac avec Xcode : `brew install xcodegen`, `npm ci`, `npm run ios`, puis ouvrez `ios/Tramontane.xcodeproj`. Dans **Signing & Capabilities**, choisissez votre équipe et lancez le jeu sur l'iPhone branché.
 
-Sans Mac, GitHub Actions compile l'application à chaque publication, la lance dans un iPhone simulé (`tools/ios-app.sh check`) et dépose `tramontane.ipa` dans la version [`ios`](https://github.com/Laurent-67370/tramontane/releases/tag/ios). Ce fichier n'est pas signé, il s'installe sans App Store :
+Sans Mac, GitHub Actions (`.github/workflows/ios.yml`) compile l'application à chaque publication sur un Mac Intel, plus souvent libre que les autres. Il dépose `tramontane.ipa` et la source `apps.json` dans la version [`ios`](https://github.com/Laurent-67370/tramontane/releases/tag/ios), puis lance le jeu dans un iPhone simulé et y ajoute les captures. Lancé à la main avec des parties d'essai, par exemple `menu photo copie`, il vérifie sans rien publier.
 
-- **LiveContainer** : téléchargez [`tramontane.ipa`](https://github.com/Laurent-67370/tramontane/releases/download/ios/tramontane.ipa), puis **+** et choisissez le fichier.
-- **SideStore ou AltStore** : ajoutez la source `https://github.com/Laurent-67370/tramontane/releases/download/ios/apps.json`.
+```bash
+npm run ios                      # projet Xcode (sur un Mac)
+tools/ios-app.sh ipa             # tramontane.ipa, non signé
+tools/ios-app.sh check essai     # essai complet dans un iPhone simulé
+```
 
-TestFlight et l'App Store demandent le programme développeur d'Apple (payant).
-
-Pour jouer en ligne depuis l'application, le relais doit accepter l'origine `tramontane://app` (`ORIGINS` dans `relay/wrangler.jsonc`).
+L'iPhone simulé ne dit rien de la fluidité, des vibrations ni de la manette. TestFlight et l'App Store demandent le programme développeur d'Apple (payant).
 
 ### Publication et versions
 
-Chaque envoi sur `main` publie la page et l'APK. La version vaut `1.N`, où `N` est le nombre de commits : elle augmente donc à chaque mise à jour et reste la même pour la page et l'APK. Pour un changement de documentation seul, ajoutez `[skip ci]` au message de commit : rien n'est republié, et la version des joueurs ne change pas.
+Chaque envoi sur `main` publie la page, l'APK et l'application iPhone. La version vaut `1.N`, où `N` est le nombre de commits : elle augmente donc à chaque mise à jour et reste la même partout. Pour un changement de documentation seul, ajoutez `[skip ci]` au message de commit : rien n'est republié, et la version des joueurs ne change pas.
 
 `android/app/test.keystore` est une clé de test publique : elle permet d'installer une mise à jour par-dessus la précédente. Prenez une clé privée avant toute publication sur un store.
 
